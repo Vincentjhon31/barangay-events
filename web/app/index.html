@@ -28,9 +28,12 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>eBongabong Calendar</title>
+  <!-- The launch splash (web/splash.js), until the app has drawn. -->
+  <link rel="stylesheet" href="/splash.css">
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script src="/splash.js" data-mode="app"></script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -63,7 +66,11 @@
     (function () {
       var ok = false;
       try { localStorage.setItem('_probe', '1'); localStorage.removeItem('_probe'); ok = true; } catch (e) {}
-      if (!ok) { document.getElementById('cannot-start').hidden = false; return; }
+      if (!ok) {
+        if (window.EBSplash) window.EBSplash.hide();
+        document.getElementById('cannot-start').hidden = false;
+        return;
+      }
       var s = document.createElement('script');
       s.src = 'flutter_bootstrap.js';
       s.async = true;

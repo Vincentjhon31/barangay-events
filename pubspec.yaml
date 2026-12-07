@@ -43,6 +43,11 @@ dependencies:
   camera: ^0.12.2
   camera_windows: ^0.3.0+1
   flutter_svg: ^2.4.0
+  # Group invite QR codes (lib/group_qr.dart): qr_flutter draws them;
+  # zxing2 reads them back in pure Dart, so scanning works through the
+  # existing camera plugin on Android, Windows and web alike.
+  qr_flutter: ^4.1.0
+  zxing2: ^0.2.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -58,9 +63,26 @@ flutter:
     - assets/icons/
     # Seasonal theme decorations (lib/seasonal_theme.dart).
     - assets/seasons/
+    # Built-in notification sounds (lib/notification_sounds.dart). Android
+    # plays its copies in android/app/src/main/res/raw; these ship with the
+    # web build so the portal can play them for the superadmin.
+    - assets/sounds/
     # User-facing release notes (lib/whats_new.dart).
     - assets/whats_new.md
     - docs/download-qr.png
+  # Roboto ships with the app so the web build never fetches it from
+  # fonts.gstatic.com: inside another app's WebView that request can fail,
+  # and then every word on screen draws as nothing (blank-looking app).
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto-regular.ttf
+        - asset: assets/fonts/roboto-medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto-bold.ttf
+          weight: 700
+        - asset: assets/fonts/roboto-black.ttf
+          weight: 900
 
 # Official Android launcher icon. Run `flutter pub run flutter_launcher_icons`
 # after changing assets/icons/Launcher_app.png to regenerate the mipmap

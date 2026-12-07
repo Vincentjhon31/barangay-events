@@ -18,6 +18,15 @@
     but it can't catch everything.
 -->
 
+## 1.21.0
+- Join a group by scanning its QR code: go to Groups, tap "Join a code", then "Scan QR code". Every group's member page now has a QR code you can show or share.
+- Get notifications in your browser too, for new events, reminders and chat messages. On iPhone, add the app to your Home Screen first, then turn notifications on.
+- New events, reminders and chat messages now each have their own sound, so you know what came in without looking.
+- Event photos now appear together as a collage. Tap one to see it full screen, then swipe through the rest.
+- Sort the Feed the way you like: newest, oldest, by event date or by title.
+- A new opening screen that matches your theme and the season, and smoother movement between tabs.
+- If you skipped a few updates, "What's new" now shows everything you missed.
+
 ## 1.20.0
 - A warmer welcome each season: the Calendar now opens with a banner that greets you and shows a large picture for the season, like a Christmas tree with a parol and gifts in December.
 - New banners for Philippine holidays: New Year, Holy Week, Independence Day, Buwan ng Wika and Undas. Each one brings its own colors and picture on its days.

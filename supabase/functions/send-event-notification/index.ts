@@ -31,6 +31,8 @@
 
 import { initializeApp, cert } from "npm:firebase-admin@^13/app";
 import { getMessaging } from "npm:firebase-admin@^13/messaging";
+import { androidSound, loadSoundSettings } from "../_shared/notification_sounds.ts";
+import { webPushConfig } from "../_shared/web_push.ts";
 
 interface BarangayEventRow {
   id: string;
@@ -200,6 +202,9 @@ Deno.serve(async (req) => {
   }
 
   const { title, body } = buildMessage(event, payload.type);
+  // A newly posted event has its own sound; edits and cancellations use
+  // the event reminder/update sound (see _shared/notification_sounds.ts).
+  const sound = androidSound(await loadSoundSettings(), payload.type === "INSERT" ? "new_event" : "event");
 
   try {
     await getMessaging(firebaseApp).send({
@@ -208,12 +213,14 @@ Deno.serve(async (req) => {
       data: { eventId: event.id, changeType: payload.type },
       // One tray entry per event: a repeat delivery (or a later
       // update/cancellation push) replaces it instead of stacking.
-      // The app's own channel and sound (res/raw/in_app_notify.mp3); an
-      // older app without that channel falls back to its default one.
+      // The superadmin's sound for this kind of push, through its own
+      // channel; an app without that channel yet falls back to its
+      // default one.
       android: {
         priority: "high",
-        notification: { tag: `event-${event.id}`, channelId: "event_updates_v2", sound: "in_app_notify" },
+        notification: { tag: `event-${event.id}`, ...sound },
       },
+      webpush: webPushConfig(`event-${event.id}`),
     });
   } catch (error) {
     console.error("FCM send failed:", error);

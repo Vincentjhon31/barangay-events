@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'seasonal_theme.dart';
@@ -509,7 +510,10 @@ class QuickActionTile extends StatelessWidget {
   }
 }
 
-class TabButton extends StatelessWidget {
+/// One tab in [LiquidTabBar]: icon + label. The selected background is not
+/// drawn here — the bar draws a single pill that slides between tabs, so a
+/// tab that is being deselected never fades through its own background.
+class TabButton extends StatefulWidget {
   const TabButton({
     super.key,
     required this.icon,
@@ -528,68 +532,97 @@ class TabButton extends StatelessWidget {
   final bool showDot;
 
   @override
+  State<TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<TabButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final dark = isDarkContext(context);
-    final color = selected
-        ? Theme.of(context).colorScheme.primary
-        : (dark ? Colors.white.withValues(alpha: 0.55) : Colors.black.withValues(alpha: 0.45));
+    final selectedColor = Theme.of(context).colorScheme.primary;
+    final idleColor =
+        dark ? Colors.white.withValues(alpha: 0.55) : Colors.black.withValues(alpha: 0.45);
 
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        // Selection is already shown by the pill background below; the
-        // default tap ripple/highlight on top of it could linger and read
-        // as a second "active" button, so it's turned off here.
-        splashFactory: NoSplash.splashFactory,
-        highlightColor: Colors.transparent,
-        splashColor: Colors.transparent,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? (dark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.9))
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  FaIcon(icon, color: color, size: 20),
-                  if (showDot)
-                    Positioned(
-                      top: -2,
-                      right: -4,
-                      child: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE53935),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: dark ? const Color(0xFF05070C) : Colors.white,
-                            width: 1.5,
-                          ),
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: widget.onTap,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
+          borderRadius: BorderRadius.circular(24),
+          // No ripple, highlight, hover or focus overlay: the sliding pill is
+          // the only selection cue. Leaving any of these on let a tinted
+          // shape linger on a tab that was just left, which read as a second
+          // pressed button (most visible on the light theme).
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          child: AnimatedScale(
+            scale: _pressed ? 0.92 : 1,
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: widget.selected ? 1 : 0),
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, _) {
+                final color = Color.lerp(idleColor, selectedColor, t)!;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Transform.scale(
+                        scale: 1 + 0.1 * t,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            FaIcon(widget.icon, color: color, size: 20),
+                            if (widget.showDot)
+                              Positioned(
+                                top: -2,
+                                right: -4,
+                                child: Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFE53935),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: dark ? const Color(0xFF05070C) : Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: color,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    ),
-              ),
-            ],
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: color,
+                              fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w600,
+                            ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -618,27 +651,155 @@ class LiquidTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = isDarkContext(context);
+    final solid = isSolidStyle(context);
+    final primary = Theme.of(context).colorScheme.primary;
+
+    // On the solid light palette the bar itself is white, so a white pill
+    // would vanish; tint it with the accent instead.
+    final pillColor = dark
+        ? Colors.white.withValues(alpha: 0.14)
+        : solid
+            ? primary.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: 0.92);
+
     return GlassPanel(
       borderRadius: 30,
       tint: dark ? Colors.black : Colors.white,
       tintAlpha: dark ? 0.32 : 0.55,
       frosted: true,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: TabButton(
-                icon: items[i].icon,
-                label: items[i].label,
-                selected: i == selectedIndex,
-                onTap: () => onSelect(i),
-                showDot: dotIndices.contains(i),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = items.length;
+          final itemWidth = count == 0 ? 0.0 : constraints.maxWidth / count;
+          final hasSelection = selectedIndex >= 0 && selectedIndex < count;
+          return Stack(
+            children: [
+              // One pill that slides to the selected tab.
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 340),
+                curve: Curves.easeOutCubic,
+                top: 0,
+                bottom: 0,
+                left: hasSelection ? selectedIndex * itemWidth : 0,
+                width: itemWidth,
+                child: AnimatedOpacity(
+                  opacity: hasSelection ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: pillColor,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: dark || solid
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-        ],
+              Row(
+                children: [
+                  for (var i = 0; i < count; i++)
+                    Expanded(
+                      child: TabButton(
+                        icon: items[i].icon,
+                        label: items[i].label,
+                        selected: i == selectedIndex,
+                        onTap: () {
+                          if (i != selectedIndex) HapticFeedback.selectionClick();
+                          onSelect(i);
+                        },
+                        showDot: dotIndices.contains(i),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       ),
+    );
+  }
+}
+
+/// An [IndexedStack] that animates the page it switches to: the new page
+/// fades in while sliding a short way in from the side of the tab that was
+/// tapped (from the right when moving to a later tab, from the left when
+/// moving back). Every page stays mounted, so scroll positions, form input
+/// and live subscriptions survive tab switches exactly as with a plain
+/// [IndexedStack]. Honors the system "remove animations" setting.
+class AnimatedTabStack extends StatefulWidget {
+  const AnimatedTabStack({
+    super.key,
+    required this.index,
+    required this.children,
+    this.duration = const Duration(milliseconds: 320),
+  });
+
+  final int index;
+  final List<Widget> children;
+  final Duration duration;
+
+  @override
+  State<AnimatedTabStack> createState() => _AnimatedTabStackState();
+}
+
+class _AnimatedTabStackState extends State<AnimatedTabStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+    value: 1,
+  );
+  late final Animation<double> _curve = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+
+  /// +1 when the new page comes in from the right, -1 from the left.
+  double _direction = 1;
+
+  @override
+  void didUpdateWidget(AnimatedTabStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index == oldWidget.index) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _controller.value = 1;
+      return;
+    }
+    _direction = widget.index > oldWidget.index ? 1 : -1;
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _curve,
+      builder: (context, child) {
+        final t = _curve.value;
+        // Opacity leads the slide a little so the page is readable before it
+        // has fully settled.
+        return Opacity(
+          opacity: Curves.easeOut.transform(t),
+          child: FractionalTranslation(
+            translation: Offset(_direction * 0.06 * (1 - t), 0),
+            child: child,
+          ),
+        );
+      },
+      child: IndexedStack(index: widget.index, children: widget.children),
     );
   }
 }

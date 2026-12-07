@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#dfeaf5</color>
+    <!-- The launch window, before Flutter draws: the app's dark background
+         (the app starts in Dark unless the person picked otherwise), which
+         the animated splash (lib/splash_screen.dart) then draws over in the
+         person's own theme. -->
+    <color name="splash_background">#05070C</color>
 </resources>

@@ -26,6 +26,8 @@
 
 import { initializeApp, cert } from "npm:firebase-admin@^13/app";
 import { getMessaging, type Message } from "npm:firebase-admin@^13/messaging";
+import { androidSound, loadSoundSettings } from "../_shared/notification_sounds.ts";
+import { webPushConfig } from "../_shared/web_push.ts";
 
 interface ChatNotificationPayload {
   comment_id: string;
@@ -75,7 +77,7 @@ function preview(body: string): string {
   return chars.length <= PREVIEW_MAX_CHARS ? text : `${chars.slice(0, PREVIEW_MAX_CHARS).join("")}…`;
 }
 
-function buildMessages(payload: ChatNotificationPayload): Message[] {
+function buildMessages(payload: ChatNotificationPayload, sound: { channelId: string; sound: string }): Message[] {
   const author = payload.author_name?.trim() || "Someone";
   const text = preview(payload.body);
   const title = payload.event_type === "shared" && payload.group_name
@@ -96,13 +98,13 @@ function buildMessages(payload: ChatNotificationPayload): Message[] {
     android: {
       priority: "high",
       notification: {
-        // The app's chat channel, which plays its own sound
-        // (res/raw/in_app_notify.mp3); `sound` covers Android < 8.
-        channelId: "event_chat_v2",
-        sound: "in_app_notify",
+        // The superadmin's chat sound, through its own channel; `sound`
+        // covers Android < 8.
+        ...sound,
         tag: `chat-${payload.event_id}`,
       },
     },
+    webpush: webPushConfig(`chat-${payload.event_id}`, { renotify: true }),
   }));
 }
 
@@ -138,7 +140,7 @@ Deno.serve(async (req) => {
     return new Response("Ignored: no recipients", { status: 200 });
   }
 
-  const messages = buildMessages(payload);
+  const messages = buildMessages(payload, androidSound(await loadSoundSettings(), "chat"));
   let sent = 0;
   let failed = 0;
   try {

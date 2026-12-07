@@ -30,6 +30,9 @@
       --lgu: #14A3A3;
       --super: #D99A1E;
       --owner: #8E5BD9;
+      --s-public: #2B7FFF;
+      --s-group: #1F9D65;
+      --s-calendar: #8E5BD9;
       --danger: #D6423A;
       --danger-soft: rgba(214, 66, 58, 0.10);
       --ok: #1F9D65;
@@ -56,6 +59,9 @@
         --brand: #4C93FF;
         --brand-ink: #8FB8FF;
         --brand-soft: rgba(76, 147, 255, 0.14);
+        --s-public: #4C93FF;
+        --s-group: #2FB277;
+        --s-calendar: #A57BE6;
         --danger-soft: rgba(214, 66, 58, 0.18);
         --ok-soft: rgba(31, 157, 101, 0.18);
         --warn: #F0B54A;
@@ -76,6 +82,9 @@
       --brand: #4C93FF;
       --brand-ink: #8FB8FF;
       --brand-soft: rgba(76, 147, 255, 0.14);
+      --s-public: #4C93FF;
+      --s-group: #2FB277;
+      --s-calendar: #A57BE6;
       --danger-soft: rgba(214, 66, 58, 0.18);
       --ok-soft: rgba(31, 157, 101, 0.18);
       --warn: #F0B54A;
@@ -455,7 +464,7 @@
     }
     .rows > .row:last-child { border-bottom: 0; }
     .row-head { padding-top: 10px; padding-bottom: 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); background: var(--surface-2); }
-    .user-row { grid-template-columns: minmax(220px, 1fr) 160px 70px 120px 84px; }
+    .user-row { grid-template-columns: minmax(220px, 1fr) 160px 70px minmax(170px, 0.8fr) 110px 84px; }
     .event-row { grid-template-columns: 64px minmax(200px, 2fr) minmax(140px, 1fr) minmax(150px, 1fr) 136px; }
     .app-row { grid-template-columns: minmax(200px, 2fr) minmax(140px, 1fr) 190px; }
     .loc-row { grid-template-columns: 1fr auto; }
@@ -488,6 +497,7 @@
       .admin-row > :nth-child(1), .admin-row > .perms { grid-column: 1 / -1; }
       .user-row > :nth-child(1), .app-row > :nth-child(1) { grid-column: 1 / -1; }
       .user-row > .cell-role { grid-column: 1; }
+      .user-row > .cell-app { grid-column: 1 / -1; }
       .user-row > .cell-kiosk { grid-column: 2; justify-self: end; }
       .user-row > .cell-joined { grid-column: 1; }
       .user-row > .actions { grid-column: 2; }
@@ -498,6 +508,52 @@
       .row .label-sm { display: inline; }
     }
     .label-sm { display: none; font-size: 12.5px; color: var(--ink-3); font-weight: 700; margin-right: 6px; }
+
+    /* ---------- Events: month calendar ---------- */
+    .cal-nav { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+    .cal-nav h2 { font-size: 17px; margin: 0 auto 0 4px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-wd { padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-3); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+    .cal-cell {
+      min-height: 116px; min-width: 0; padding: 6px; display: flex; flex-direction: column; gap: 3px; cursor: pointer;
+      border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .cal-grid > :nth-child(7n) { border-right: 0; }
+    .cal-cell:hover { background: var(--surface-2); }
+    .cal-cell.other { background: var(--surface-2); }
+    .cal-cell.other .cal-num { color: var(--ink-3); }
+    .cal-cell.selected { box-shadow: inset 0 0 0 2px var(--brand); }
+    .cal-num {
+      align-self: flex-start; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 999px;
+      background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    }
+    .cal-cell.today .cal-num { background: var(--brand); color: #fff; }
+    .cal-cell .day-event { font-size: 12px; padding: 3px 6px; }
+    .cal-more { font-size: 12px; font-weight: 700; color: var(--ink-3); padding: 0 6px; }
+    .cal-dots { display: none; gap: 3px; flex-wrap: wrap; padding: 0 4px; }
+    .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--public)); }
+    @media (max-width: 899px) {
+      .cal-nav { padding: 10px 12px; }
+      .cal-wd { padding: 6px 4px; text-align: center; }
+      .cal-cell { min-height: 58px; padding: 4px 2px; align-items: center; }
+      .cal-num { align-self: center; }
+      .cal-cell .day-event, .cal-more { display: none; }
+      .cal-dots { display: flex; justify-content: center; }
+    }
+
+    /* ---------- Users: which app and version ---------- */
+    .app-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .app-summary .spacer { flex: 1; }
+    .app-summary button.pill { border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; padding: 4px 11px; }
+    .app-summary button.pill[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+    .app-summary .muted { color: var(--ink-3); font-size: 13px; }
+    .apps { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .app-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); min-width: 0; white-space: nowrap; }
+    .app-line svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .pill.latest { color: var(--ok); background: var(--ok-soft); }
+    .pill.old { color: var(--warn); background: var(--warn-soft); }
+    .pill.app-unknown { color: var(--ink-3); }
+    .pill.sm { padding: 0 7px; font-size: 11.5px; }
 
     /* ---------- Schedule & report ---------- */
     .seg.compact { margin: 0; }
@@ -554,6 +610,21 @@
     .settings-nav a { padding: 8px 10px; border-radius: var(--radius-sm); text-decoration: none; color: var(--ink-2); font-weight: 700; font-size: 14.5px; }
     .settings-nav a:hover { background: var(--surface-2); }
     .form-narrow { max-width: 520px; }
+    /* Seasonal theme: one small copy of the app's Calendar banner per season. */
+    .season-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 0 0 22px; }
+    .season-looks figure { margin: 0; }
+    .season-looks .banner { display: flex; align-items: center; min-height: 96px; border-radius: 20px; overflow: hidden; color: #fff; }
+    .season-looks .banner div { flex: 1; padding: 12px 4px 12px 16px; }
+    .season-looks strong { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; }
+    .season-looks .banner span { display: block; margin-top: 4px; font-size: 12px; line-height: 1.3; opacity: .9; }
+    .season-looks img { flex: none; width: 96px; height: 96px; }
+    .season-looks figcaption { margin-top: 6px; font-size: 12.5px; color: var(--ink-3); }
+    .sound-kind { padding: 14px 0; border-top: 1px solid var(--line); }
+    .sound-kind:first-child { border-top: 0; padding-top: 0; }
+    .sound-kind h3 { margin: 0; font-size: 15px; }
+    .sound-kind p { margin: 2px 0 10px; font-size: 13px; color: var(--ink-3); }
+    .sound-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sound-pick select { flex: 1 1 220px; width: auto; }
     .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 520px; }
     .theme-options label {
       display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius);
@@ -596,6 +667,118 @@
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     @media (max-width: 719px) { .toast { bottom: 88px; } }
+    /* ---------- Analytics ---------- */
+    .an-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .an-controls .an-period { color: var(--ink-2); font-size: 13.5px; }
+    .an-controls .spacer { flex: 1; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpis > div { padding: 16px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .kpis > div:nth-child(3n) { border-right: 0; }
+    .kpis > div:nth-last-child(-n+3) { border-bottom: 0; }
+    .kpis .l { font-size: 13.5px; color: var(--ink-2); font-weight: 700; }
+    .kpis .n { font-size: 26px; font-weight: 700; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpis .d { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+    @media (max-width: 899px) {
+      .kpis { grid-template-columns: 1fr 1fr; }
+      .kpis > div, .kpis > div:nth-child(3n), .kpis > div:nth-last-child(-n+3) { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+      .kpis > div:nth-child(2n) { border-right: 0; }
+      .kpis > div:nth-last-child(-n+2) { border-bottom: 0; }
+    }
+    .delta { font-weight: 700; font-size: 12.5px; }
+    .delta.up { color: var(--ok); }
+    .delta.down { color: var(--danger); }
+    .delta.flat { color: var(--ink-3); }
+    .insights { list-style: none; margin: 0; padding: 4px 18px 10px; }
+    .insights li { display: flex; gap: 10px; padding: 9px 0; font-size: 14.5px; border-bottom: 1px solid var(--line); }
+    .insights li:last-child { border-bottom: 0; }
+    .insights svg { width: 18px; height: 18px; flex: none; color: var(--brand); margin-top: 1px; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+    .vchart { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 18px 18px 14px; }
+    .vchart .y { position: relative; height: 200px; min-width: 22px; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+    .vchart .y span { position: absolute; right: 0; transform: translateY(50%); }
+    .vchart .plot { position: relative; height: 200px; }
+    .vchart .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+    .vchart .cols { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+    .vchart .col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; border-radius: 4px 4px 0 0; }
+    .vchart .col:hover { background: var(--surface-2); }
+    .vchart .bstack { width: min(24px, 70%); display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+    .vchart .bstack > span { display: block; min-height: 2px; }
+    .vchart .x { grid-column: 2; display: flex; margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
+    .vchart .x span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; }
+    .chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-3); font-size: 14px; }
+    .chart-tip {
+      position: fixed; z-index: 60; pointer-events: none; padding: 8px 10px; border-radius: var(--radius-sm);
+      background: var(--ink); color: var(--surface); font-size: 12.5px; line-height: 1.45; white-space: pre-line;
+      box-shadow: var(--shadow); max-width: 260px; opacity: 0; transition: opacity .1s;
+    }
+    .chart-tip.show { opacity: 1; }
+    .chart-table { padding: 0 18px 14px; font-size: 13.5px; }
+    .chart-table summary { cursor: pointer; color: var(--brand-ink); font-weight: 700; width: max-content; }
+    .chart-table .scroll { max-height: 320px; overflow: auto; }
+    .chart-table table { border-collapse: collapse; margin-top: 8px; width: 100%; }
+    .chart-table th, .chart-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .chart-table td + td, .chart-table th + th { text-align: right; }
+    .an-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1099px) { .an-grid { grid-template-columns: 1fr; } }
+    .hbars { list-style: none; margin: 0; padding: 8px 18px 14px; }
+    .hbars li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(50px, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; }
+    .hbars li.more { display: block; color: var(--ink-3); font-size: 13px; padding-top: 2px; }
+    .hbars .lab { min-width: 0; }
+    .hbars .lab strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hbars .lab small { display: block; color: var(--ink-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hbars button.lab { all: unset; cursor: pointer; min-width: 0; }
+    .hbars button.lab:hover strong { color: var(--brand-ink); text-decoration: underline; }
+    .hbars button.lab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+    .hbars .track { height: 10px; }
+    .hbars .track span { display: block; height: 100%; min-width: 2px; background: var(--brand); border-radius: 0 4px 4px 0; }
+    .hbars .val { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+    .hbars .empty { padding: 18px 0; }
+    .heat { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 3px; padding: 16px 18px 6px; font-size: 12.5px; }
+    .heat .h { color: var(--ink-3); text-align: center; padding-bottom: 2px; }
+    .heat .r { color: var(--ink-2); font-weight: 700; padding-right: 6px; align-self: center; }
+    .heat .c { height: 34px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--ink); }
+    .an-note { padding: 4px 18px 14px; color: var(--ink-3); font-size: 13px; margin: 0; }
+    .an-meters { padding: 16px 18px; }
+    .hbars.expanded { max-height: 560px; overflow-y: auto; }
+    .linkish { all: unset; cursor: pointer; color: var(--brand-ink); font-weight: 700; font-size: 13.5px; }
+    .linkish:hover { text-decoration: underline; }
+    .linkish:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+    .vchart .col.drill, .heat .c.drill, .kpis > div.drill { cursor: pointer; }
+    .heat .c.drill:hover { outline: 2px solid var(--ink-3); outline-offset: -2px; }
+    .kpis > div.drill:hover { background: var(--surface-2); }
+    .kpis > div[aria-current="true"] .l { color: var(--brand-ink); }
+    dialog.wide { width: min(680px, calc(100vw - 24px)); }
+    .an-evlist { list-style: none; margin: 0; padding: 0; }
+    .an-evlist li + li { border-top: 1px solid var(--line); }
+    .an-ev { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 6px; cursor: pointer; border-radius: 8px; }
+    .an-ev:hover { background: var(--surface-2); }
+    .an-ev:focus-visible { outline: 2px solid var(--brand); }
+    .an-ev .when { font-weight: 700; font-size: 13.5px; }
+    .an-ev small { display: block; color: var(--ink-3); font-size: 12.5px; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-ev .what { min-width: 0; }
+    .an-ev .what strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+    .chat .msg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+    .chat .msg-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 13.5px; }
+    .chat .msg-head .when { color: var(--ink-3); font-size: 12.5px; }
+    .chat .msg-body { margin-top: 4px; padding: 8px 12px; background: var(--surface-2); border-radius: 4px 12px 12px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; width: fit-content; max-width: 100%; }
+    .chat .removed .msg-body { color: var(--ink-3); background: none; border: 1px dashed var(--line-strong); font-style: italic; }
+    .chat .msg .icon-btn { width: 32px; height: 32px; opacity: .55; }
+    .chat .msg:hover .icon-btn, .chat .msg .icon-btn:focus-visible { opacity: 1; }
+    .chat .msg .icon-btn:hover { color: var(--danger); }
+    .chat-day { text-align: center; color: var(--ink-3); font-size: 12.5px; font-weight: 700; }
+    .print-only { display: none; }
+    @media print {
+      .sidebar, .bottom-nav, .topbar, .no-print, .toast, .chart-tip { display: none !important; }
+      .print-only { display: block; }
+      body { background: #fff !important; }
+      .content { padding: 0; max-width: none; }
+      .panel { break-inside: avoid; }
+      .an-grid { grid-template-columns: 1fr 1fr; }
+      .chart-table { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -767,6 +950,83 @@
           <p style="color:var(--ink-3);font-size:13px;margin:0 2px">"Copy for Excel" copies Quantity, Performance indicator, Rating, Weight, and Points for the six duties. Click the QUANTITY cell of duty 1 in your report and paste. Ratings, weights, and the work you add here are saved with the app's settings, so backups include them.</p>
         </section>
 
+        <!-- Analytics -->
+        <section id="view-analytics" class="stack hidden">
+          <div class="print-only" id="an-print-head"></div>
+          <div class="an-controls no-print">
+            <div class="seg compact" id="an-range" role="group" aria-label="Period">
+              <button type="button" data-an-period="30d" aria-pressed="true">30 days</button>
+              <button type="button" data-an-period="90d" aria-pressed="false">90 days</button>
+              <button type="button" data-an-period="12m" aria-pressed="false">12 months</button>
+              <button type="button" data-an-period="year" aria-pressed="false">This year</button>
+            </div>
+            <span class="an-period" id="an-period"></span>
+            <span class="spacer"></span>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost sm" type="button" id="an-csv">Download CSV</button>
+              <button class="btn ghost sm" type="button" id="an-print">Print</button>
+            </div>
+          </div>
+          <div id="an-msg"></div>
+          <div class="panel"><div class="kpis" id="an-kpis"></div></div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>What stands out</h2><p>Worked out from the numbers on this page.</p></div></div>
+            <ul class="insights" id="an-insights"></ul>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2 id="an-chart-title">Activity over time</h2><p id="an-chart-sub"></p></div>
+              <span class="spacer"></span>
+              <label class="sr-only" for="an-metric">What to show</label>
+              <select id="an-metric" class="no-print" style="width:auto;min-height:34px;padding:4px 8px;font-size:14px"></select>
+            </div>
+            <div id="an-chart"></div>
+          </div>
+          <div class="an-grid">
+            <div class="panel">
+              <div class="panel-head"><div><h2>When events happen</h2><p>Events in this period by weekday and start time. Click a square to see them.</p></div></div>
+              <div id="an-heat"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Where events are posted</h2><p>Public, group, and each calendar. Click a row to see its events.</p></div></div>
+              <ul class="hbars" id="an-where"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Offices posting events</h2><p>By the poster's department.</p></div></div>
+              <ul class="hbars" id="an-depts"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Most active posters</h2><p>People who posted the most events.</p></div></div>
+              <ul class="hbars" id="an-posters"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Busiest locations</h2><p>Where events in this period take place.</p></div></div>
+              <ul class="hbars" id="an-locations"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Most discussed events</h2><p>Chat messages sent in this period. Click one to read the chat.</p></div></div>
+              <ul class="hbars" id="an-discussed"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Groups gaining members</h2><p>People who joined each group in this period.</p></div></div>
+              <ul class="hbars" id="an-joined"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Largest groups</h2><p id="an-groups-sub">Members now, and events in this period.</p></div></div>
+              <ul class="hbars" id="an-groups"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>Accounts</h2><p>Everyone with an account, by role.</p></div></div>
+              <ul class="hbars" id="an-roles"></ul>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div><h2>How people open the app</h2><p>People who opened it in this period, by app.</p></div></div>
+              <ul class="hbars" id="an-platforms"></ul>
+              <div class="an-meters meters" id="an-versions"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- Users -->
         <section id="view-users" class="hidden">
           <nav class="tabs" id="users-tabs" aria-label="Users sections">
@@ -787,8 +1047,18 @@
                 <option value="admin">Admins</option>
                 <option value="superadmin">Superadmins</option>
               </select>
+              <select id="users-app-filter" aria-label="Filter by app">
+                <option value="">Any app</option>
+                <option value="android">Android app</option>
+                <option value="windows">Windows app</option>
+                <option value="web">Website</option>
+                <option value="app">Older app (phone or Windows)</option>
+                <option value="old">Needs an update</option>
+                <option value="none">Not seen yet</option>
+              </select>
               <label class="check"><input type="checkbox" id="users-kiosk-filter"> Kiosk accounts only</label>
             </div>
+            <div class="app-summary" id="app-summary"></div>
             <ul class="rows" id="users-list"></ul>
           </div>
 
@@ -831,6 +1101,10 @@
 
         <!-- Events -->
         <section id="view-events" class="hidden">
+          <nav class="tabs" id="events-tabs" aria-label="Events views">
+            <a href="#events">Calendar</a>
+            <a href="#events/list">List</a>
+          </nav>
           <div class="panel">
             <div class="toolbar">
               <input class="search" id="events-search" type="search" placeholder="Search title, location, or who posted" aria-label="Search events">
@@ -850,8 +1124,30 @@
                 Post public event
               </button>
             </div>
-            <div class="row row-head event-row" aria-hidden="true"><span>Date</span><span>Event</span><span>Where</span><span>Posted by</span><span></span></div>
-            <ul class="rows" id="events-list"></ul>
+            <div id="events-cal">
+              <div class="cal-nav">
+                <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+                <button class="icon-btn" type="button" id="cal-next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+                <h2 id="cal-title" aria-live="polite"></h2>
+                <button class="btn ghost sm" type="button" id="cal-today">Today</button>
+              </div>
+              <div class="cal-grid" id="cal-grid"></div>
+            </div>
+            <div id="events-listwrap">
+              <div class="row row-head event-row" aria-hidden="true"><span>Date</span><span>Event</span><span>Where</span><span>Posted by</span><span></span></div>
+              <ul class="rows" id="events-list"></ul>
+            </div>
+          </div>
+          <div class="panel" id="cal-day-panel" style="margin-top:20px">
+            <div class="panel-head">
+              <div><h2 id="cal-day-title"></h2><p id="cal-day-sub"></p></div>
+              <span class="spacer"></span>
+              <button class="btn primary sm" type="button" id="cal-day-add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Add on this day
+              </button>
+            </div>
+            <ul class="rows" id="cal-day-list"></ul>
           </div>
           <p style="color:var(--ink-3);font-size:13px;margin:12px 2px 0">Personal events are private to the person who made them, so they don't appear here.</p>
         </section>
@@ -1019,6 +1315,7 @@
           <div class="panel">
             <div class="panel-head"><div><h2>Seasonal theme</h2><p>The colors and decoration the app shows for each season. Changes reach everyone the next time they open the app. No update or download is needed.</p></div></div>
             <div class="panel-body">
+              <div id="season-looks" class="season-looks"></div>
               <form id="season-form" class="form-narrow">
                 <div class="field"><label for="season-mode">What the app shows</label>
                   <select id="season-mode">
@@ -1076,6 +1373,18 @@
                 <button class="btn primary" type="submit">Save seasonal theme</button>
               </form>
               <div id="season-msg"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2>Notification sounds</h2><p>The sound each kind of notification makes on Android phones. A change reaches a phone the next time the app is opened there; until then it plays the original eCalendar sound.</p></div></div>
+            <div class="panel-body">
+              <form id="sounds-form" class="form-narrow">
+                <div id="sound-kinds"></div>
+                <span class="help">Uploads can be any audio file. The portal trims each one to at most 2 seconds and sets it to the same loudness as the built-in sounds, so no kind is much louder or softer than another. Play it before saving.</span>
+                <p><button class="btn primary" type="submit">Save notification sounds</button></p>
+              </form>
+              <input id="sound-file" type="file" accept="audio/*" hidden>
+              <div id="sounds-msg"></div>
             </div>
           </div>
         </section>
@@ -1210,6 +1519,16 @@
     </div>
   </dialog>
 
+  <!-- Analytics: the events behind a number, or one event's chat -->
+  <dialog id="an-dialog" class="wide" aria-labelledby="an-dialog-title">
+    <div class="dlg-head"><h2 id="an-dialog-title"></h2><p id="an-dialog-sub"></p></div>
+    <div class="dlg-body" id="an-dialog-body"></div>
+    <div class="dlg-foot">
+      <button class="btn ghost hidden" type="button" id="an-dialog-open">Open event</button>
+      <button class="btn primary" type="button" id="an-dialog-close">Close</button>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -1236,6 +1555,8 @@
     // The Hostinger file API (hostinger/public_html/api in the repo):
     // attachments, uploaded profile photos, and superadmin preset pictures.
     var FILE_API = 'https://calendar.bongabong.gov.ph/api';
+    var DOWNLOAD_LATEST_URL = 'https://calendar.bongabong.gov.ph/download/latest.json';
+    var WEB_VERSION_URL = 'https://calendar.bongabong.gov.ph/version.json';
     function fileApiFetch(path, options) {
       return sb.auth.getSession().then(function (res) {
         var token = res.data && res.data.session && res.data.session.access_token;
@@ -1442,6 +1763,9 @@
     // ---------- State ----------
     var me = null;           // { id, email, profile }
     var users = [];
+    var appUsage = [];        // admin_list_app_usage rows: which app and version each person opened
+    var appUsageError = null;
+    var appLatest = {};       // newest version per platform: { android: {version, build}, ... }
     var applications = [];
     var events = [];
     var eventsError = null;
@@ -1470,6 +1794,7 @@
     var NAV = [
       { id: 'dashboard', label: 'Dashboard', sub: '', icon: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
       { id: 'report', label: 'Report', sub: 'Your accomplishment report: duties, quantities, ratings, and points', icon: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' },
+      { id: 'analytics', label: 'Analytics', sub: 'How the app is used: events, people, chats, and trends', icon: '<path d="M4 20h16"/><path d="M7 16v-4M12 16V6M17 16v-7"/>' },
       { id: 'users', label: 'Users', sub: 'Accounts, roles, and LGU applications', icon: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20v-1a4.5 4.5 0 0 0-3-4.2"/>' },
       { id: 'events', label: 'Events', sub: 'Public and group events in the app', icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
       { id: 'calendars', label: 'Calendars', sub: 'Extra calendars in the app, like Sports, and who handles them', icon: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>' },
@@ -1520,9 +1845,20 @@
           if (t === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
         });
       }
+      if (route.view === 'events') {
+        var list = route.tab === 'list';
+        $('events-cal').classList.toggle('hidden', list);
+        $('cal-day-panel').classList.toggle('hidden', list);
+        $('events-listwrap').classList.toggle('hidden', !list);
+        $('events-when').classList.toggle('hidden', !list);
+        document.querySelectorAll('#events-tabs a').forEach(function (a) {
+          if ((a.getAttribute('href') === '#events/list') === list) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+      }
       // Counts change with every event or account edit, so they're fetched
       // fresh whenever they come into view.
       if (route.view === 'dashboard' || route.view === 'report') loadReports();
+      if (route.view === 'analytics') { renderAnalytics(); unawaited_(loadAnalytics()); }
       window.scrollTo(0, 0);
     }
     window.addEventListener('hashchange', showRoute);
@@ -2073,20 +2409,178 @@
       return '<div class="who-cell">' + avatarHtml({ name: u.display_name || u.email, url: u.avatar_url, role: u.role }) +
         '<div class="txt"><strong>' + esc(name) + '</strong><span>' + esc(u.email) + '</span></div></div>';
     }
+    // ---- Which app and version each person uses ----
+    // The app reports itself each time it opens signed in (from this
+    // version on); people still on an older app show up from their sign-in
+    // as platform 'app' with no version.
+    // shortcut: the first version that reports itself; change it if that
+    // release gets a different number.
+    var APP_REPORTING_SINCE = '1.21.0';
+    var PLATFORM_LABEL = { android: 'Android app', windows: 'Windows app', web: 'Website', ios: 'iPhone app', macos: 'Mac app', linux: 'Linux app', app: 'Phone or Windows app' };
+    var PLATFORM_ICON = {
+      android: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+      windows: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+      web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+    };
+    PLATFORM_ICON.app = PLATFORM_ICON.android;
+    // By number, so 1.10.0 comes after 1.9.0.
+    function compareVersions(a, b) {
+      var x = String(a).split('.'), y = String(b).split('.');
+      for (var i = 0; i < 3; i++) {
+        var d = (parseInt(x[i], 10) || 0) - (parseInt(y[i], 10) || 0);
+        if (d) return d;
+      }
+      return 0;
+    }
+    function newestAppVersion() {
+      var a = appLatest.android && appLatest.android.version, w = appLatest.windows && appLatest.windows.version;
+      return a && w ? (compareVersions(a, w) >= 0 ? a : w) : a || w || null;
+    }
+    // 'latest', 'old' (needs an update), or 'unknown'.
+    function appStatus(r) {
+      if (r.platform === 'app') {
+        // An app that doesn't report itself is older than APP_REPORTING_SINCE,
+        // which only means "out of date" once that version is out.
+        var newest = newestAppVersion();
+        return newest && compareVersions(newest, APP_REPORTING_SINCE) >= 0 ? 'old' : 'unknown';
+      }
+      var latest = appLatest[r.platform];
+      if (!latest || !latest.version || !r.app_version) return 'unknown';
+      var c = compareVersions(r.app_version, latest.version) || ((r.build_number || 0) - (Number(latest.build) || 0));
+      return c >= 0 ? 'latest' : 'old';
+    }
+    function appsOf(userId) {
+      return appUsage.filter(function (r) { return r.user_id === userId; })
+        .sort(function (a, b) { return new Date(b.last_seen_at) - new Date(a.last_seen_at); });
+    }
+    function agoText(iso) {
+      var mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+      if (!(mins >= 0)) return '';
+      if (mins < 2) return 'just now';
+      if (mins < 60) return mins + ' minutes ago';
+      var h = Math.round(mins / 60);
+      if (h < 24) return plural(h, 'hour') + ' ago';
+      var d = Math.round(h / 24);
+      return d === 1 ? 'yesterday' : d < 60 ? d + ' days ago' : formatJoined(iso);
+    }
+    function versionText(r) {
+      if (r.platform === 'app') return 'older than ' + APP_REPORTING_SINCE;
+      return r.app_version ? r.app_version : 'version not known yet';
+    }
+    function statusPill(r) {
+      var s = appStatus(r);
+      if (s === 'latest') return '<span class="pill latest sm">Latest</span>';
+      if (s === 'old') return '<span class="pill old sm">Needs update</span>';
+      return '';
+    }
+    function appLinesHtml(u) {
+      if (appUsageError) return '<span class="muted">—</span>';
+      var rows = appsOf(u.user_id);
+      if (!rows.length) return '<span class="muted">Not seen yet</span>';
+      return '<div class="apps">' + rows.map(function (r) {
+        var short = r.platform === 'app' ? 'Older app' : (PLATFORM_LABEL[r.platform] || r.platform).replace(' app', '');
+        return '<div class="app-line" title="' + esc((PLATFORM_LABEL[r.platform] || r.platform) + ', ' + versionText(r) + '. Last opened ' + agoText(r.last_seen_at) + '.') + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (PLATFORM_ICON[r.platform] || PLATFORM_ICON.web) + '</svg>' +
+          '<span>' + esc(short + (r.app_version ? ' ' + r.app_version : '')) + '</span>' + statusPill(r) + '</div>';
+      }).join('') + '</div>';
+    }
+    function appDetailHtml(u) {
+      if (appUsageError) return esc(appUsageError);
+      var rows = appsOf(u.user_id);
+      if (!rows.length) return 'Hasn\'t opened the app or website since this was added.';
+      return rows.map(function (r) {
+        var s = appStatus(r), latest = appLatest[r.platform];
+        var status = s === 'latest' ? ' (the latest)'
+          : s === 'old' ? ' (needs an update' + (latest && latest.version ? ' to ' + latest.version : '') + ')' : '';
+        return esc((PLATFORM_LABEL[r.platform] || r.platform) + ', ' + versionText(r) + status + '. Last opened ' + agoText(r.last_seen_at) + '.');
+      }).join('<br>');
+    }
+    function userNeedsUpdate(u) {
+      return appsOf(u.user_id).some(function (r) { return appStatus(r) === 'old'; });
+    }
+    // Push only reaches the Android app (an older app may be Android too).
+    function remindable(u) {
+      return appsOf(u.user_id).some(function (r) { return (r.platform === 'android' || r.platform === 'app') && appStatus(r) === 'old'; });
+    }
+    function usesApp(u, filter) {
+      var rows = appsOf(u.user_id);
+      if (filter === 'none') return !rows.length;
+      if (filter === 'old') return userNeedsUpdate(u);
+      return rows.some(function (r) { return r.platform === filter; });
+    }
+    function renderAppSummary() {
+      if (appUsageError) {
+        $('app-summary').innerHTML = '<span class="muted">Which app people use: ' + esc(appUsageError) + '</span>';
+        return;
+      }
+      var filter = $('users-app-filter').value;
+      var count = function (f) { return users.filter(function (u) { return usesApp(u, f); }).length; };
+      var chip = function (f, cls, text) {
+        return '<button type="button" class="pill ' + cls + '" data-app-filter="' + f + '" aria-pressed="' + (filter === f) + '">' + esc(text) + '</button>';
+      };
+      var latest = ['android', 'windows', 'web'].filter(function (p) { return appLatest[p] && appLatest[p].version; })
+        .map(function (p) { return PLATFORM_LABEL[p].replace(' app', '') + ' ' + appLatest[p].version; });
+      var reach = users.filter(remindable).length;
+      $('app-summary').innerHTML =
+        chip('android', '', plural(count('android'), 'Android user')) +
+        chip('windows', '', plural(count('windows'), 'Windows user')) +
+        chip('web', '', count('web') + ' on the website') +
+        // Apps from before version reporting: Android or Windows, not known which.
+        chip('app', '', count('app') + ' on an older app (phone or Windows)') +
+        chip('old', 'old', count('old') + ' need' + (count('old') === 1 ? 's' : '') + ' an update') +
+        chip('none', 'app-unknown', count('none') + ' not seen yet') +
+        '<span class="muted">' + (latest.length ? 'Newest: ' + esc(latest.join(', ')) + '. ' : '') + 'Updated each time someone opens the app. Android and Windows are told apart from version ' + esc(APP_REPORTING_SINCE) + ' on.</span>' +
+        '<span class="spacer"></span>' +
+        (reach ? '<button class="btn primary sm" type="button" id="remind-all">Remind ' + reach + ' to update</button>' : '');
+    }
+    // Sends the "please update" push to the given accounts' Android app.
+    function sendUpdateReminder(btn, userIds) {
+      var one = userIds.length === 1 ? userById(userIds[0]) : null;
+      var who = one ? (one.display_name || one.email) : userIds.length === 1 ? '1 person' : userIds.length + ' people';
+      confirmDialog({
+        title: 'Remind ' + who + ' to update?',
+        text: 'They get a notification on the Android app asking them to update to version ' + ((appLatest.android && appLatest.android.version) || 'the newest version') +
+          '. The Windows app and the website offer the update on their own when opened.',
+        confirm: 'Send reminder'
+      }).then(function (ok) {
+        if (!ok) return;
+        busy(btn, true, 'Sending…');
+        sb.functions.invoke('admin-send-update-reminder', { body: { userIds: userIds } }).then(function (res) {
+          if (res.error) throw res.error;
+          toast('Update reminder sent to ' + who + '.');
+        }).catch(function (err) {
+          return functionErrorText(err).then(function (t) { toast(t); });
+        }).then(function () { busy(btn, false); });
+      });
+    }
+    $('app-summary').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'remind-all') {
+        sendUpdateReminder(b, users.filter(remindable).map(function (u) { return u.user_id; }));
+      } else if (b.dataset.appFilter) {
+        $('users-app-filter').value = $('users-app-filter').value === b.dataset.appFilter ? '' : b.dataset.appFilter;
+        renderUsers();
+      }
+    });
+
     function filteredUsers() {
       var q = $('users-search').value.trim().toLowerCase();
       var role = $('users-role-filter').value;
+      var app = $('users-app-filter').value;
       var kioskOnly = $('users-kiosk-filter').checked;
       return users.filter(function (u) {
         if (role && u.role !== role) return false;
+        if (app && !usesApp(u, app)) return false;
         if (kioskOnly && !u.is_kiosk_account) return false;
         if (!q) return true;
         return ((u.display_name || '') + ' ' + (u.email || '') + ' ' + (u.department || '')).toLowerCase().indexOf(q) >= 0;
       });
     }
     function renderUsers() {
+      renderAppSummary();
       var list = filteredUsers();
-      var head = '<li class="row row-head user-row" aria-hidden="true"><span>Person</span><span>Role</span><span>Kiosk</span><span>Joined</span><span></span></li>';
+      var head = '<li class="row row-head user-row" aria-hidden="true"><span>Person</span><span>Role</span><span>Kiosk</span><span>App and version</span><span>Joined</span><span></span></li>';
       if (!list.length) {
         $('users-list').innerHTML = '<li class="empty"><strong>No one matches</strong>Try a different name or clear the filters.</li>';
         return;
@@ -2100,6 +2594,7 @@
         var row = '<li class="row user-row">' + whoCell(u) +
           '<div class="cell-role"><span class="label-sm">Role</span>' + roleSelect + '</div>' +
           '<div class="cell-kiosk"><label class="check"><input type="checkbox" data-kiosk-for="' + esc(u.user_id) + '"' + (u.is_kiosk_account ? ' checked' : '') + '> <span class="label-sm" style="margin:0">Kiosk</span><span class="sr-only">Kiosk account</span></label></div>' +
+          '<div class="cell-app"><span class="sr-only">App and version: </span>' + appLinesHtml(u) + '</div>' +
           '<div class="cell-joined muted"><span class="label-sm">Joined</span>' + esc(formatJoined(u.created_at)) + '</div>' +
           '<div class="actions"><button class="btn ghost sm" type="button" data-details-for="' + esc(u.user_id) + '" aria-expanded="' + (expandedUser === u.user_id) + '">' + (expandedUser === u.user_id ? 'Hide' : 'Details') + '</button></div></li>';
         if (expandedUser === u.user_id) row += detailHtml(u);
@@ -2113,10 +2608,12 @@
         '<div><dt>Office or department</dt><dd>' + esc(u.department || '—') + '</dd></div>' +
         '<div><dt>Contact number</dt><dd>' + esc(u.phone_number || '—') + '</dd></div>' +
         '<div><dt>LGU application</dt><dd>' + esc(u.lgu_request_status || 'None') + '</dd></div>' +
+        '<div><dt>App and version</dt><dd>' + appDetailHtml(u) + '</dd></div>' +
         '</dl><div><dt style="font-size:12.5px;color:var(--ink-3);font-weight:700;margin-bottom:4px">Groups</dt><div data-groups>Loading…</div></div>' +
         '<div class="actions" style="justify-content:flex-start">' +
           '<button class="btn ghost sm" type="button" data-edit-user="' + esc(u.user_id) + '">Edit details</button>' +
           '<button class="btn ghost sm" type="button" data-reset-password="' + esc(u.user_id) + '" data-email="' + esc(u.email) + '">Reset password</button>' +
+          (remindable(u) ? '<button class="btn ghost sm" type="button" data-remind-update="' + esc(u.user_id) + '">Remind to update</button>' : '') +
           (u.is_kiosk_account ? '<button class="btn ghost sm" type="button" data-reset-passcode="' + esc(u.user_id) + '">Reset kiosk passcode</button>' : '') +
           (me && u.user_id === me.id ? '' : '<button class="btn danger-ghost sm" type="button" data-delete-user="' + esc(u.user_id) + '">Delete account</button>') +
         '</div><div data-detail-msg></div></li>';
@@ -2134,6 +2631,7 @@
     }
     $('users-search').addEventListener('input', renderUsers);
     $('users-role-filter').addEventListener('change', renderUsers);
+    $('users-app-filter').addEventListener('change', renderUsers);
     $('users-kiosk-filter').addEventListener('change', renderUsers);
     $('users-list').addEventListener('click', function (e) {
       var btn = e.target.closest('button');
@@ -2143,6 +2641,8 @@
         renderUsers();
       } else if (btn.dataset.resetPassword) {
         resetPassword(btn, btn.dataset.resetPassword, btn.dataset.email);
+      } else if (btn.dataset.remindUpdate) {
+        sendUpdateReminder(btn, [btn.dataset.remindUpdate]);
       } else if (btn.dataset.resetPasscode) {
         resetPasscode(btn, btn.dataset.resetPasscode);
       } else if (btn.dataset.editUser) {
@@ -2500,18 +3000,23 @@
         calendarId: r.out_calendar_id || null, calendarName: r.out_calendar_name || null
       };
     }
-    function filteredEvents() {
+    // The search box and type filter, shared by the list and the calendar.
+    function eventMatches(ev) {
       var q = $('events-search').value.trim().toLowerCase();
       var type = $('events-type').value;
+      if (type && ev.type !== type) return false;
+      if (!q) return true;
+      return [ev.title, ev.location, ev.posterName, ev.posterDept, ev.groupName, ev.calendarName].join(' ').toLowerCase().indexOf(q) >= 0;
+    }
+    function filteredEvents() {
       var when = $('events-when').value;
       var now = nowWallMs();
       var list = events.filter(function (ev) {
-        if (type && ev.type !== type) return false;
+        if (!eventMatches(ev)) return false;
         var ended = wall(ev.end).getTime() < now;
         if (when === 'upcoming' && ended) return false;
         if (when === 'past' && !ended) return false;
-        if (!q) return true;
-        return [ev.title, ev.location, ev.posterName, ev.posterDept, ev.groupName, ev.calendarName].join(' ').toLowerCase().indexOf(q) >= 0;
+        return true;
       });
       list.sort(function (a, b) { return when === 'upcoming' ? wall(a.start) - wall(b.start) : wall(b.start) - wall(a.start); });
       return list;
@@ -2532,7 +3037,86 @@
           '<div class="actions"><button class="btn ghost sm" type="button" data-edit-event="' + esc(ev.id) + '">Edit</button>' +
           '<button class="btn danger-ghost sm" type="button" data-delete-event="' + esc(ev.id) + '">Delete</button></div></li>';
       }).join('') : '<li class="empty"><strong>No events match</strong>Change the filters, or post a public event.</li>';
+      renderCalendar();
     }
+
+    // Month calendar (Events -> Calendar). Weeks start on Sunday, like the
+    // app. Clicking a day lists its events under the calendar.
+    var calMonth = null;     // 'YYYY-MM-01' of the month shown
+    var calSelected = null;  // 'YYYY-MM-DD' of the day listed below
+    function calGoTo(monthKey, dayKey) {
+      calMonth = monthKey;
+      calSelected = dayKey || monthKey;
+      renderCalendar();
+    }
+    function renderCalendar() {
+      var today = manilaDateKey(nowWallMs());
+      if (!calMonth) { calMonth = today.slice(0, 8) + '01'; calSelected = today; }
+      $('cal-title').textContent = fmtMonthYear.format(keyDate(calMonth));
+      var gridStart = addDays(calMonth, -keyDate(calMonth).getUTCDay());
+      var monthEnd = firstOfNextMonth(calMonth);
+      var gridEnd = gridStart;
+      while (gridEnd < monthEnd) gridEnd = addDays(gridEnd, 7);
+
+      var byDay = {};
+      if (!eventsError) {
+        events.filter(eventMatches).sort(function (a, b) { return wall(a.start) - wall(b.start); }).forEach(function (ev) {
+          var s = ev.start.slice(0, 10), e = ev.end.slice(0, 10);
+          for (var k = s < gridStart ? gridStart : s; k <= e && k < gridEnd; k = addDays(k, 1)) (byDay[k] = byDay[k] || []).push(ev);
+        });
+      }
+      var html = '';
+      for (var i = 0; i < 7; i++) html += '<div class="cal-wd" aria-hidden="true">' + esc(fmtWeekday.format(keyDate(addDays(gridStart, i)))) + '</div>';
+      for (var k = gridStart; k < gridEnd; k = addDays(k, 1)) {
+        var list = byDay[k] || [];
+        var cls = (k < calMonth || k >= monthEnd ? ' other' : '') + (k === today ? ' today' : '') + (k === calSelected ? ' selected' : '');
+        var chips = list.slice(0, 3).map(function (ev) {
+          var t = isAllDay(ev) || ev.start.slice(0, 10) !== k ? '' : '<span class="t">' + esc(fmtTime.format(wall(ev.start))) + '</span>';
+          return '<button type="button" class="day-event" style="--c:' + colorOf(ev) + '" data-open-event="' + esc(ev.id) + '" title="' + esc(ev.title) + '">' + t + esc(ev.title) + '</button>';
+        }).join('');
+        var dots = list.slice(0, 4).map(function (ev) { return '<i style="--c:' + colorOf(ev) + '"></i>'; }).join('');
+        html += '<div class="cal-cell' + cls + '" data-cal-day="' + k + '">' +
+          '<button type="button" class="cal-num" data-cal-day="' + k + '" aria-pressed="' + (k === calSelected) + '" aria-label="' +
+            esc(fmtLongDay.format(keyDate(k)) + ', ' + plural(list.length, 'event')) + '">' + keyDate(k).getUTCDate() + '</button>' +
+          chips + (list.length > 3 ? '<span class="cal-more">+' + (list.length - 3) + ' more</span>' : '') +
+          (dots ? '<span class="cal-dots" aria-hidden="true">' + dots + '</span>' : '') + '</div>';
+      }
+      $('cal-grid').innerHTML = html;
+
+      // The chosen day's events, under the calendar.
+      var day = byDay[calSelected] || events.filter(function (ev) {
+        return eventMatches(ev) && ev.start.slice(0, 10) <= calSelected && ev.end.slice(0, 10) >= calSelected;
+      });
+      $('cal-day-title').textContent = fmtLongDay.format(keyDate(calSelected)) + (calSelected === today ? ' · Today' : '');
+      $('cal-day-sub').textContent = eventsError ? '' : day.length ? plural(day.length, 'event') : 'Nothing scheduled';
+      var now = nowWallMs();
+      $('cal-day-list').innerHTML = eventsError
+        ? '<li class="empty"><strong>Events couldn\'t be loaded</strong>' + esc(eventsError) + '</li>'
+        : day.length ? day.map(function (ev) { return scheduleRow(ev, calSelected, now); }).join('')
+          : '<li class="empty">Nothing on this day. Use "Add on this day" to post an event.</li>';
+    }
+    $('cal-grid').addEventListener('click', function (e) {
+      if (e.target.closest('[data-open-event]')) return; // opens the event (handled below)
+      var cell = e.target.closest('[data-cal-day]');
+      if (!cell) return;
+      var k = cell.dataset.calDay;
+      // A day from the next or previous month moves the calendar there.
+      calGoTo(k.slice(0, 8) + '01', k);
+    });
+    $('cal-prev').addEventListener('click', function () {
+      var d = keyDate(calMonth);
+      calGoTo(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)).toISOString().slice(0, 10));
+    });
+    $('cal-next').addEventListener('click', function () { calGoTo(firstOfNextMonth(calMonth)); });
+    $('cal-today').addEventListener('click', function () {
+      var today = manilaDateKey(nowWallMs());
+      calGoTo(today.slice(0, 8) + '01', today);
+    });
+    $('cal-day-add').addEventListener('click', function () {
+      openEventForm(null);
+      $('ev-start-date').value = calSelected;
+      $('ev-end-date').value = calSelected;
+    });
     ['events-search', 'events-type', 'events-when'].forEach(function (id) {
       $(id).addEventListener(id === 'events-search' ? 'input' : 'change', renderEvents);
     });
@@ -3748,6 +4332,26 @@
     // get_seasonal_theme RPC. Same defaults as lib/seasonal_theme.dart.
     var SEASON_DEFAULTS = { xmas: ['12-01', '01-06'], hearts: ['02-01', '02-14'], summer: ['03-01', '05-31'], rainy: ['06-01', '08-31'], fiesta: ['', ''],
       newyear: ['12-30', '01-02'], independence: ['06-10', '06-12'], wika: ['08-01', '08-31'], undas: ['10-31', '11-02'] };
+    // What each season looks like in the app: name, greeting, the banner's two
+    // colors, picture, and what falls. Copied from the `seasons` list in
+    // lib/seasonal_theme.dart and app_en.arb; keep them the same.
+    $('season-looks').innerHTML = [
+      ['Christmas', 'Merry Christmas!', '#C8372D', '#7E1A14', 'parol', 'snow falls'],
+      ['Araw ng mga Puso', "Happy Valentine's Day!", '#BE185D', '#831843', 'heart', ''],
+      ['Summer', 'Enjoy the summer!', '#0B6E94', '#0B4F6C', 'sun', ''],
+      ['Rainy', 'Stay dry this rainy season!', '#2C66A8', '#1B3F73', 'rain', 'rain falls'],
+      ['New Year', 'Happy New Year!', '#3730A3', '#1E1B4B', 'newyear', 'confetti falls'],
+      ['Holy Week', 'A blessed Holy Week', '#5B3A8C', '#3B2363', 'holyweek', ''],
+      ['Independence Day', 'Happy Independence Day!', '#0B2A7A', '#061440', 'flag', ''],
+      ['Buwan ng Wika', 'Celebrating Buwan ng Wika', '#15803D', '#14532D', 'kubo', ''],
+      ['Undas', 'Remembering our loved ones', '#4C3A78', '#2A1F4D', 'candles', ''],
+      ['Fiesta', 'Happy Fiesta, Bongabong!', '#C2410C', '#7C2D12', 'balloons', 'confetti falls']
+    ].map(function (s) {
+      return '<figure><div class="banner" style="background:linear-gradient(135deg,' + s[2] + ',' + s[3] + ')">' +
+        '<div><strong>' + esc(s[1]) + '</strong><span>See what\'s happening in Bongabong</span></div>' +
+        '<img src="' + AVATAR_BASE + 'assets/seasons/' + s[4] + '.svg" alt="" loading="lazy"></div>' +
+        '<figcaption>' + esc(s[0]) + (s[5] ? ' · ' + s[5] : '') + '</figcaption></figure>';
+    }).join('');
     function renderSeason() {
       var saved = settings.seasonal_theme || {}, dates = saved.dates || {};
       $('season-mode').value = saved.mode || 'auto';
@@ -3781,6 +4385,178 @@
         notice($('season-msg'), '', '');
         toast('Seasonal theme saved.');
       }).catch(function (err) { notice($('season-msg'), esc(errorText(err)), 'error'); }).then(function () { busy(btn, false); });
+    });
+
+    // ---------- Notification sounds ----------
+    // Kept in app_settings 'notification_sounds'; the app and the push
+    // functions read it through the get_notification_sounds RPC. Keep these
+    // lists in step with lib/notification_sounds.dart and
+    // supabase/functions/_shared/notification_sounds.ts.
+    var SOUND_KINDS = [
+      { key: 'new_event', slug: 'new-event', name: 'New event posted', about: 'When a public, calendar, or group event is posted.' },
+      { key: 'event', slug: 'event', name: 'Event reminder or update', about: 'Reminders, and when an event someone follows is changed or cancelled.' },
+      { key: 'chat', slug: 'chat', name: 'Event chat message', about: 'A new message in an event chat.' }
+    ];
+    var SOUND_DEFAULTS = { new_event: 'in_app_notify', event: 'snd_event_double_chime', chat: 'snd_chat_bubble' };
+    // Built-in sounds ship with the app (and its web build, which is where
+    // these previews play from).
+    var SOUND_LIBRARY = [
+      ['in_app_notify', 'Original eCalendar sound', 'mp3'],
+      ['snd_new_event_marimba', 'Marimba rise', 'wav'],
+      ['snd_new_event_glockenspiel', 'Glockenspiel sparkle', 'wav'],
+      ['snd_new_event_kulintang', 'Kulintang gong', 'wav'],
+      ['snd_event_soft_bell', 'Soft bell', 'wav'],
+      ['snd_event_double_chime', 'Double chime', 'wav'],
+      ['snd_event_bamboo', 'Bamboo knock', 'wav'],
+      ['snd_chat_bubble', 'Bubble pop', 'wav'],
+      ['snd_chat_wood_tap', 'Wood tap', 'wav']
+    ];
+    var SOUND_BUCKET = 'notification-sounds';
+    var SOUND_MAX_SECONDS = 2;
+    var uploadedSounds = [];   // [{ value: 'custom:<file>', label, url }]
+    var soundUploadKind = null;
+    var soundChoice = {};      // what each kind's picker shows (saved or not)
+    var soundPlayer = new Audio();
+
+    function soundUrl(value) {
+      if (value.indexOf('custom:') === 0) return sb.storage.from(SOUND_BUCKET).getPublicUrl(value.slice(7)).data.publicUrl;
+      var item = SOUND_LIBRARY.filter(function (s) { return s[0] === value; })[0];
+      return item ? AVATAR_BASE + 'assets/sounds/' + item[0] + '.' + item[2] : '';
+    }
+    function soundOptions(selected) {
+      var builtIn = SOUND_LIBRARY.map(function (s) {
+        return '<option value="' + esc(s[0]) + '"' + (s[0] === selected ? ' selected' : '') + '>' + esc(s[1]) + '</option>';
+      }).join('');
+      var uploads = uploadedSounds.map(function (u) {
+        return '<option value="' + esc(u.value) + '"' + (u.value === selected ? ' selected' : '') + '>' + esc(u.label) + '</option>';
+      }).join('');
+      // A saved upload that's no longer in the bucket list still shows.
+      var known = SOUND_LIBRARY.some(function (s) { return s[0] === selected; }) || uploadedSounds.some(function (u) { return u.value === selected; });
+      if (!known && selected) uploads += '<option value="' + esc(selected) + '" selected>Uploaded sound</option>';
+      return '<optgroup label="Built in">' + builtIn + '</optgroup>' + (uploads ? '<optgroup label="Uploaded">' + uploads + '</optgroup>' : '');
+    }
+    function resetSoundChoice() {
+      var saved = settings.notification_sounds || {};
+      SOUND_KINDS.forEach(function (k) { soundChoice[k.key] = saved[k.key] || SOUND_DEFAULTS[k.key]; });
+    }
+    function renderSounds() {
+      $('sound-kinds').innerHTML = SOUND_KINDS.map(function (k) {
+        var current = soundChoice[k.key];
+        return '<div class="sound-kind"><h3><label for="sound-' + k.key + '">' + esc(k.name) + '</label></h3><p>' + esc(k.about) + '</p>' +
+          '<div class="sound-pick"><select id="sound-' + k.key + '">' + soundOptions(current) + '</select>' +
+          '<button class="btn sm ghost" type="button" data-sound-play="' + k.key + '">Play</button>' +
+          '<button class="btn sm ghost" type="button" data-sound-upload="' + k.key + '">Upload…</button></div></div>';
+      }).join('');
+    }
+    function loadUploadedSounds() {
+      return sb.storage.from(SOUND_BUCKET).list('', { limit: 100, sortBy: { column: 'created_at', order: 'desc' } }).then(function (res) {
+        uploadedSounds = (res.data || []).filter(function (f) { return /^[a-z0-9][a-z0-9-]{5,62}\.wav$/.test(f.name); }).map(function (f) {
+          var kind = SOUND_KINDS.filter(function (k) { return f.name.indexOf(k.slug + '-') === 0; })[0];
+          var when = f.created_at ? new Date(f.created_at).toLocaleString() : f.name;
+          return { value: 'custom:' + f.name, label: (kind ? kind.name : 'Sound') + ' upload, ' + when };
+        });
+        renderSounds();
+      }).catch(function () { /* the built-in sounds still work */ });
+    }
+    $('sound-kinds').addEventListener('change', function (e) {
+      if (e.target.id && e.target.id.indexOf('sound-') === 0) soundChoice[e.target.id.slice(6)] = e.target.value;
+    });
+    $('sound-kinds').addEventListener('click', function (e) {
+      var play = e.target.closest('[data-sound-play]'), upload = e.target.closest('[data-sound-upload]');
+      if (play) {
+        soundPlayer.pause();
+        soundPlayer.src = soundUrl($('sound-' + play.dataset.soundPlay).value);
+        soundPlayer.currentTime = 0;
+        soundPlayer.play().catch(function () { toast('Could not play that sound.'); });
+      } else if (upload) {
+        soundUploadKind = upload.dataset.soundUpload;
+        $('sound-file').value = '';
+        $('sound-file').click();
+      }
+    });
+
+    // Same steps as scripts/generate_notification_sounds.py: mono, silence
+    // trimmed, at most SOUND_MAX_SECONDS with a soft fade-out, loudest 400 ms
+    // at -18 dBFS RMS with peaks under -1 dBFS. Returns 16-bit WAV bytes.
+    function prepareSound(arrayBuffer) {
+      var rate = 44100;
+      var ctx = new OfflineAudioContext(1, rate, rate);
+      return ctx.decodeAudioData(arrayBuffer).then(function (buffer) {
+        var n = buffer.length, mono = new Float32Array(n), c, i;
+        for (c = 0; c < buffer.numberOfChannels; c++) {
+          var data = buffer.getChannelData(c);
+          for (i = 0; i < n; i++) mono[i] += data[i] / buffer.numberOfChannels;
+        }
+        var startT = Math.pow(10, -48 / 20), endT = Math.pow(10, -55 / 20);
+        var start = 0; while (start < n && Math.abs(mono[start]) <= startT) start++;
+        if (start >= n) throw new Error('That file seems to be silent.');
+        start = Math.max(0, start - Math.round(0.005 * rate));
+        var end = n; while (end > start && Math.abs(mono[end - 1]) < endT) end--;
+        var cap = Math.round(SOUND_MAX_SECONDS * rate), capped = end - start > cap;
+        var clip = mono.slice(start, Math.min(end, start + cap));
+        if (clip.length < 0.08 * rate) throw new Error('That sound is too short to hear.');
+        var fadeIn = Math.min(clip.length, Math.round(0.003 * rate));
+        for (i = 0; i < fadeIn; i++) clip[i] *= i / fadeIn;
+        var fadeOut = Math.min(clip.length, Math.round((capped ? 0.22 : 0.04) * rate));
+        for (i = 0; i < fadeOut; i++) clip[clip.length - 1 - i] *= i / fadeOut;
+        var w = Math.max(1, Math.min(clip.length, Math.round(0.4 * rate))), run = 0, best = 0, peak = 0;
+        for (i = 0; i < clip.length; i++) {
+          run += clip[i] * clip[i];
+          if (i >= w) run -= clip[i - w] * clip[i - w];
+          if (run > best) best = run;
+          if (Math.abs(clip[i]) > peak) peak = Math.abs(clip[i]);
+        }
+        var rms = Math.sqrt(best / w);
+        var gain = Math.min(Math.pow(10, -18 / 20) / rms, Math.pow(10, -1 / 20) / peak);
+        var out = new DataView(new ArrayBuffer(44 + clip.length * 2));
+        function str(o, t) { for (var j = 0; j < t.length; j++) out.setUint8(o + j, t.charCodeAt(j)); }
+        str(0, 'RIFF'); out.setUint32(4, 36 + clip.length * 2, true); str(8, 'WAVE');
+        str(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+        out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+        str(36, 'data'); out.setUint32(40, clip.length * 2, true);
+        for (i = 0; i < clip.length; i++) {
+          var v = Math.max(-1, Math.min(1, clip[i] * gain));
+          out.setInt16(44 + i * 2, Math.round(v * 32767), true);
+        }
+        return { bytes: out.buffer, seconds: clip.length / rate };
+      });
+    }
+    $('sound-file').addEventListener('change', function () {
+      var file = this.files && this.files[0], kindKey = soundUploadKind;
+      if (!file || !kindKey) return;
+      var kind = SOUND_KINDS.filter(function (k) { return k.key === kindKey; })[0];
+      if (file.size > 15 * 1024 * 1024) { notice($('sounds-msg'), 'That file is too big. Use a short sound clip (under 15 MB).', 'error'); return; }
+      var btn = document.querySelector('[data-sound-upload="' + kindKey + '"]');
+      busy(btn, true, 'Preparing…');
+      notice($('sounds-msg'), '', '');
+      var name = kind.slug + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6) + '.wav';
+      file.arrayBuffer().then(prepareSound).catch(function (err) {
+        throw new Error(err && err.message && /silent|short/.test(err.message) ? err.message : 'Could not read that file as audio. Try an MP3, WAV, OGG or M4A file.');
+      }).then(function (prepared) {
+        var blob = new Blob([prepared.bytes], { type: 'audio/wav' });
+        return sb.storage.from(SOUND_BUCKET).upload(name, blob, { contentType: 'audio/wav', upsert: false }).then(function (res) {
+          if (res.error) throw res.error;
+          uploadedSounds.unshift({ value: 'custom:' + name, label: kind.name + ' upload, ' + new Date().toLocaleString() });
+          soundChoice[kindKey] = 'custom:' + name;
+          renderSounds();
+          soundPlayer.src = URL.createObjectURL(blob);
+          soundPlayer.play().catch(function () {});
+          notice($('sounds-msg'), 'Uploaded (' + prepared.seconds.toFixed(1) + ' s after trimming). It plays now; save to use it.', 'ok');
+        });
+      }).catch(function (err) {
+        notice($('sounds-msg'), esc(errorText(err)), 'error');
+      }).then(function () { busy(btn, false); });
+    });
+    $('sounds-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var value = {};
+      SOUND_KINDS.forEach(function (k) { value[k.key] = $('sound-' + k.key).value; });
+      var btn = e.target.querySelector('button[type="submit"]');
+      busy(btn, true, 'Saving…');
+      saveSetting('notification_sounds', value).then(function () {
+        notice($('sounds-msg'), '', '');
+        toast('Notification sounds saved.');
+      }).catch(function (err) { notice($('sounds-msg'), esc(errorText(err)), 'error'); }).then(function () { busy(btn, false); });
     });
 
     // ---------- Settings ----------
@@ -3853,12 +4629,711 @@
       });
     });
 
+    // ---------- Analytics ----------
+    // People and events are worked out here from the lists the portal already
+    // has. Chat messages, files, reminders, and groups come from
+    // admin_analytics (counts only), fetched once per period. Every period is
+    // compared with the one before it: the 30 or 90 days before, or the same
+    // dates a year earlier for "12 months" and "This year".
+    var analyticsPeriod = '30d';
+    var analyticsMetric = 'events';
+    var analyticsData = {};
+    var analyticsError = null;
+    var analyticsLoading = {};
+    var AN_PERIOD_LABEL = { '30d': 'Last 30 days', '90d': 'Last 90 days', '12m': 'Last 12 months', year: 'This year' };
+    var EVENT_TYPES = [
+      { key: 'public', label: 'Public', color: 'var(--s-public)' },
+      { key: 'shared', label: 'Group', color: 'var(--s-group)' },
+      { key: 'calendar', label: 'Calendar', color: 'var(--s-calendar)' }
+    ];
+    var AN_METRICS = [
+      { key: 'events', label: 'Events', one: 'event' },
+      { key: 'accounts', label: 'New accounts', one: 'new account' },
+      { key: 'chat', label: 'Chat messages', one: 'chat message' },
+      { key: 'files', label: 'Files attached', one: 'file attached' },
+      { key: 'group_joins', label: 'Group joins', one: 'group join' },
+      { key: 'personal', label: 'Personal events added', one: 'personal event added' },
+      { key: 'reminders', label: 'Reminders sent', one: 'reminder sent' }
+    ];
+    var WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    var DAYPARTS = [
+      { label: 'Morning', long: 'mornings', note: 'before 12 noon' },
+      { label: 'Afternoon', long: 'afternoons', note: '12 noon to 5 PM' },
+      { label: 'Evening', long: 'evenings', note: 'from 5 PM' },
+      { label: 'All day', long: 'all-day events', note: 'all day' }
+    ];
+    var INSIGHT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>';
+    var fmtNum = new Intl.NumberFormat('en-PH');
+    function metricInfo(key) { return AN_METRICS.filter(function (m) { return m.key === key; })[0]; }
+    // countWord(3, 'chat message') = '3 chat messages'; 'file attached' = 'files attached'.
+    function countWord(n, one) {
+      if (n === 1) return '1 ' + one;
+      var parts = one.split(' ');
+      var i = /^(attached|added|sent)$/.test(parts[parts.length - 1]) ? parts.length - 2 : parts.length - 1;
+      parts[i] = parts[i] === 'person' ? 'people' : parts[i] + 's';
+      return fmtNum.format(n) + ' ' + parts.join(' ');
+    }
+    function shiftYear(key, n) {
+      var md = key.slice(5);
+      return (+key.slice(0, 4) + n) + '-' + (md === '02-29' ? '02-28' : md);
+    }
+    function addMonthsKey(key, n) {
+      return new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10);
+    }
+    // `to` is the day after the last day, as in report periods.
+    function analyticsWindow() {
+      var today = manilaDateKey(nowWallMs());
+      var to = addDays(today, 1), from, prevFrom, prevTo, unit;
+      if (analyticsPeriod === '30d' || analyticsPeriod === '90d') {
+        var n = analyticsPeriod === '30d' ? 30 : 90;
+        from = addDays(to, -n); prevFrom = addDays(from, -n); prevTo = from;
+        unit = n === 30 ? 'day' : 'week';
+      } else {
+        from = analyticsPeriod === 'year' ? today.slice(0, 4) + '-01-01' : addMonthsKey(today, -11);
+        prevFrom = shiftYear(from, -1); prevTo = shiftYear(to, -1);
+        unit = 'month';
+      }
+      return { id: analyticsPeriod, from: from, to: to, prevFrom: prevFrom, prevTo: prevTo, unit: unit };
+    }
+    function rangeText(from, to) {
+      var last = addDays(to, -1);
+      var sameYear = from.slice(0, 4) === last.slice(0, 4);
+      return fmtShortDay.format(keyDate(from)) + (sameYear ? '' : ', ' + from.slice(0, 4)) + ' – ' +
+        fmtShortDay.format(keyDate(last)) + ', ' + last.slice(0, 4);
+    }
+    function bucketKey(day, unit) {
+      if (unit === 'month') return day.slice(0, 7);
+      if (unit === 'week') return addDays(day, -((keyDate(day).getUTCDay() + 6) % 7));
+      return day;
+    }
+    function bucketList(w) {
+      var out = [], seen = {};
+      for (var k = w.from; k < w.to; k = addDays(k, 1)) {
+        var b = bucketKey(k, w.unit);
+        if (!seen[b]) { seen[b] = true; out.push(b); }
+      }
+      return out;
+    }
+    function bucketLabel(b, unit, long) {
+      if (unit === 'month') return (long ? fmtMonthYear : fmtMonth).format(keyDate(b + '-01'));
+      if (unit === 'week') return (long ? 'Week of ' : '') + fmtShortDay.format(keyDate(b));
+      return (long ? fmtLongDay : fmtShortDay).format(keyDate(b));
+    }
+    function evDay(ev) { return ev.start.slice(0, 10); }
+    function userDay(u) { return manilaDateKey(Date.parse(u.created_at) + MANILA_MS); }
+    function inRange(k, a, b) { return k >= a && k < b; }
+    function eventsIn(a, b) { return events.filter(function (ev) { return inRange(evDay(ev), a, b); }); }
+    function serverRows(metric) {
+      var d = analyticsData[analyticsPeriod];
+      return d && d.daily ? d.daily.filter(function (x) { return x.k === metric; }) : null;
+    }
+    // A count for any metric over [a, b), or null while it isn't known.
+    function countIn(metric, a, b) {
+      if (metric === 'events') return eventsIn(a, b).length;
+      if (metric === 'accounts') return users.filter(function (u) { return u.created_at && inRange(userDay(u), a, b); }).length;
+      var rows = serverRows(metric);
+      return rows ? rows.reduce(function (s, x) { return inRange(x.d, a, b) ? s + x.n : s; }, 0) : null;
+    }
+    function pctChange(cur, prev) { return prev ? Math.round((cur - prev) / prev * 100) : null; }
+    function deltaHtml(cur, prev) {
+      if (cur == null || prev == null) return '';
+      if (!prev) return cur ? '<span class="delta up">▲ New</span>' : '<span class="delta flat">No change</span>';
+      var pct = pctChange(cur, prev);
+      if (!pct) return '<span class="delta flat">No change</span>';
+      return '<span class="delta ' + (pct > 0 ? 'up' : 'down') + '">' + (pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '%</span>';
+    }
+    // Who opened the app since a date, from the latest time each app reported.
+    function activeSince(fromKey) {
+      var since = Date.parse(fromKey + 'T00:00:00+08:00');
+      return appUsage.filter(function (r) { return Date.parse(r.last_seen_at) >= since; });
+    }
+    function distinctUsers(rows) {
+      var seen = {};
+      rows.forEach(function (r) { seen[r.user_id] = true; });
+      return Object.keys(seen).length;
+    }
+    // A round axis top whose halfway mark is a whole number.
+    function niceMax(v) {
+      if (v <= 2) return 2;
+      var p = Math.pow(10, Math.floor(Math.log10(v)));
+      var steps = [2, 4, 6, 8, 10];
+      for (var i = 0; i < steps.length; i++) if (steps[i] * p >= v) return steps[i] * p;
+      return 10 * p;
+    }
+    function tally(list, keyFn) {
+      var m = {};
+      list.forEach(function (x) { var k = keyFn(x); if (k) m[k] = (m[k] || 0) + 1; });
+      return Object.keys(m).map(function (k) { return { label: k, n: m[k] }; })
+        .sort(function (a, b) { return b.n - a.n || a.label.localeCompare(b.label); });
+    }
+    function eventPlace(ev) {
+      if (ev.type === 'calendar') return ((calendarById(ev.calendarId) || {}).name || ev.calendarName || 'Calendar') + ' calendar';
+      return ev.type === 'shared' ? 'Group events' : 'Public';
+    }
+
+    function loadAnalytics(force) {
+      var w = analyticsWindow();
+      var id = w.id;
+      if (analyticsLoading[id] || (analyticsData[id] && !force)) return Promise.resolve();
+      analyticsLoading[id] = true;
+      return sb.rpc('admin_analytics', { p_lo: w.prevFrom, p_from: w.from, p_to: w.to }).then(function (res) {
+        analyticsLoading[id] = false;
+        if (res.error) {
+          // Only a missing function means the SQL block wasn't run; any other
+          // error (a column the query expects, say) is shown as it is.
+          analyticsError = res.error.code === 'PGRST202'
+            ? 'Chat, file, and group numbers aren\'t set up yet. Run the "Analytics page" block at the end of supabase/barangay_events.sql in the Supabase SQL editor.'
+            : 'Chat, file, and group numbers couldn\'t be loaded: ' + errorText(res.error);
+          delete analyticsData[id];
+        } else {
+          analyticsError = null;
+          analyticsData[id] = res.data;
+        }
+        renderAnalytics();
+      }, function (err) {
+        analyticsLoading[id] = false;
+        analyticsError = errorText(err);
+        renderAnalytics();
+      });
+    }
+
+    // A ranked list. opts.id remembers "Show all" per list; opts.drill
+    // makes each row open the events behind it; an item's chatId opens
+    // that event's chat instead.
+    var anExpanded = {};
+    function hbarsHtml(items, opts) {
+      opts = opts || {};
+      var short = opts.limit || 6;
+      var limit = opts.id && anExpanded[opts.id] ? items.length : short;
+      if (!items.length) return '<li class="empty">' + esc(opts.empty || 'Nothing in this period.') + '</li>';
+      var max = items[0].n || 1;
+      var total = items.reduce(function (s, x) { return s + x.n; }, 0);
+      var rows = items.slice(0, limit).map(function (x) {
+        var tip = x.label + '\n' + countWord(x.n, opts.one || 'event') +
+          (opts.share !== false && total ? ' (' + Math.round(x.n / total * 100) + '% of ' + fmtNum.format(total) + ')' : '');
+        var lab = '<strong>' + esc(x.label) + '</strong>' + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '');
+        if (x.chatId) {
+          lab = '<button type="button" class="lab" data-an-chat="' + esc(x.chatId) + '" title="Read this chat">' + lab + '</button>';
+          tip += '\nClick to read the chat.';
+        } else if (opts.drill) {
+          lab = '<button type="button" class="lab" data-an-drill="' + esc(opts.drill) + '" data-an-key="' + esc(x.key || x.label) + '" title="See these events">' + lab + '</button>';
+          tip += '\nClick to see the events.';
+        } else {
+          lab = '<span class="lab">' + lab + '</span>';
+        }
+        return '<li data-tip="' + esc(tip) + '">' + lab +
+          '<span class="track"><span style="width:' + (x.n / max * 100).toFixed(1) + '%"></span></span>' +
+          '<span class="val">' + esc(fmtNum.format(x.n)) + '</span></li>';
+      }).join('');
+      var more = '';
+      if (items.length > short) {
+        more = opts.id
+          ? '<li class="more"><button type="button" class="linkish" data-an-expand="' + esc(opts.id) + '">' +
+            (anExpanded[opts.id] ? 'Show fewer' : 'Show all ' + fmtNum.format(items.length)) + '</button></li>'
+          : '<li class="more">and ' + (items.length - short) + ' more</li>';
+      }
+      return rows + more;
+    }
+
+    function chartSeries(w, metric) {
+      if (metric === 'events') {
+        var keys = EVENT_TYPES.map(function (t) { return t.key; });
+        var series = EVENT_TYPES.map(function (t) { return { label: t.label, color: t.color, v: {} }; });
+        eventsIn(w.from, w.to).forEach(function (ev) {
+          var i = keys.indexOf(ev.type);
+          if (i < 0) return;
+          var b = bucketKey(evDay(ev), w.unit);
+          series[i].v[b] = (series[i].v[b] || 0) + 1;
+        });
+        // A type with nothing in the period leaves the legend; the others
+        // keep their own colors.
+        var used = series.filter(function (s) { return Object.keys(s.v).length; });
+        return used.length ? used : [series[0]];
+      }
+      var one = { label: metricInfo(metric).label, color: 'var(--brand)', v: {} };
+      if (metric === 'accounts') {
+        users.forEach(function (u) {
+          if (!u.created_at) return;
+          var k = userDay(u);
+          if (inRange(k, w.from, w.to)) { var b = bucketKey(k, w.unit); one.v[b] = (one.v[b] || 0) + 1; }
+        });
+        return [one];
+      }
+      var rows = serverRows(metric);
+      if (!rows) return null;
+      rows.forEach(function (x) {
+        if (inRange(x.d, w.from, w.to)) { var b = bucketKey(x.d, w.unit); one.v[b] = (one.v[b] || 0) + x.n; }
+      });
+      return [one];
+    }
+    function unitHeading(unit) { return unit === 'month' ? 'Month' : unit === 'week' ? 'Week of' : 'Day'; }
+    function renderAnalyticsChart(w) {
+      var info = metricInfo(analyticsMetric);
+      $('an-metric').innerHTML = AN_METRICS.map(function (m) { return '<option value="' + m.key + '">' + esc(m.label) + '</option>'; }).join('');
+      $('an-metric').value = analyticsMetric;
+      $('an-chart-title').textContent = info.label + ' over time';
+      $('an-chart-sub').textContent = 'Per ' + w.unit + (w.unit === 'week' ? ', starting Monday' : '') +
+        (analyticsMetric === 'events' ? ', by the day each event starts.' : '.');
+      var series = chartSeries(w, analyticsMetric);
+      if (!series) {
+        $('an-chart').innerHTML = '<p class="an-note" style="padding-top:16px">' + esc(analyticsError ? 'Not available yet: see the note at the top.' : 'Loading…') + '</p>';
+        return;
+      }
+      var buckets = bucketList(w);
+      var totals = buckets.map(function (b) { return series.reduce(function (s, se) { return s + (se.v[b] || 0); }, 0); });
+      var sum = totals.reduce(function (a, b) { return a + b; }, 0);
+      var max = niceMax(Math.max.apply(null, totals.concat([0])));
+      var every = w.unit === 'day' ? 5 : w.unit === 'week' ? 2 : 1;
+      var lastIdx = buckets.length - 1;
+      var cols = buckets.map(function (b, i) {
+        var segs = series.map(function (se) {
+          var n = se.v[b] || 0;
+          return n ? '<span style="flex:' + n + ' 1 0;background:' + se.color + '"></span>' : '';
+        }).join('');
+        var tip = bucketLabel(b, w.unit, true) + (i === lastIdx && w.unit !== 'day' ? ' (so far)' : '') + '\n' +
+          (series.length > 1
+            ? series.map(function (se) { return se.label + ': ' + fmtNum.format(se.v[b] || 0); }).join('\n') + '\nTotal: ' + fmtNum.format(totals[i])
+            : countWord(totals[i], info.one));
+        var drill = analyticsMetric === 'events' && totals[i];
+        if (drill) tip += '\nClick to see the events.';
+        return '<div class="col' + (drill ? ' drill" data-an-drill="bucket" data-an-key="' + esc(b) : '') + '" data-tip="' + esc(tip) + '"><div class="bstack" style="height:' + (totals[i] / max * 100).toFixed(2) + '%">' + segs + '</div></div>';
+      }).join('');
+      var xs = buckets.map(function (b, i) { return '<span>' + (i % every === 0 ? esc(bucketLabel(b, w.unit)) : '') + '</span>'; }).join('');
+      var legend = series.length > 1
+        ? '<div class="legend" style="padding:14px 18px 0">' + series.map(function (se) { return '<span><i style="--c:' + se.color + '"></i>' + esc(se.label) + '</span>'; }).join('') + '</div>'
+        : '';
+      var table = '<details class="chart-table"><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>' + unitHeading(w.unit) + '</th>' +
+        series.map(function (se) { return '<th>' + esc(se.label) + '</th>'; }).join('') + (series.length > 1 ? '<th>Total</th>' : '') +
+        '</tr></thead><tbody>' + buckets.map(function (b, i) {
+          return '<tr><td>' + esc(bucketLabel(b, w.unit, w.unit === 'month')) + '</td>' +
+            series.map(function (se) { return '<td>' + fmtNum.format(se.v[b] || 0) + '</td>'; }).join('') +
+            (series.length > 1 ? '<td>' + fmtNum.format(totals[i]) + '</td>' : '') + '</tr>';
+        }).join('') + '</tbody></table></div></details>';
+      $('an-chart').innerHTML = legend +
+        '<div class="vchart" role="img" aria-label="' + esc(info.label + ': ' + fmtNum.format(sum) + ' in total, ' + rangeText(w.from, w.to)) + '">' +
+          '<div class="y">' + [0, 0.5, 1].map(function (f) { return '<span style="bottom:' + f * 100 + '%">' + fmtNum.format(max * f) + '</span>'; }).join('') + '</div>' +
+          '<div class="plot">' + [0, 0.5, 1].map(function (f) { return '<div class="grid" style="bottom:' + f * 100 + '%"></div>'; }).join('') +
+            '<div class="cols">' + cols + '</div>' + (sum ? '' : '<div class="chart-empty">Nothing in this period.</div>') + '</div>' +
+          '<div class="x" aria-hidden="true">' + xs + '</div>' +
+        '</div>' + table;
+    }
+
+    function renderAnalytics() {
+      if (!me || currentRoute().view !== 'analytics') return;
+      var w = analyticsWindow();
+      var data = analyticsData[w.id] || null;
+      var periodText = rangeText(w.from, w.to);
+      var prevText = rangeText(w.prevFrom, w.prevTo);
+      document.querySelectorAll('#an-range button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.anPeriod === analyticsPeriod));
+      });
+      $('an-period').textContent = periodText + ', compared with ' + prevText;
+      $('an-print-head').innerHTML = '<p style="margin:0 0 4px;color:var(--ink-2)">eBongabong Calendar · ' + esc(AN_PERIOD_LABEL[w.id]) + ': ' +
+        esc(periodText) + ' (compared with ' + esc(prevText) + ') · Printed ' + esc(todayLine()) + '</p>';
+      $('an-msg').innerHTML = analyticsError ? '<div class="notice warn" style="margin:0">' + esc(analyticsError) + '</div>' : '';
+
+      // ---- Key numbers ----
+      var accounts = users.length;
+      var activeRows = activeSince(w.from);
+      var active = distinctUsers(activeRows);
+      var kpi = function (label, metric) {
+        var cur = countIn(metric, w.from, w.to), prev = countIn(metric, w.prevFrom, w.prevTo);
+        return { l: label, m: metric, n: cur == null ? '—' : fmtNum.format(cur),
+          d: cur == null ? '<span>' + (analyticsError ? 'Not set up yet' : 'Loading…') + '</span>'
+            : deltaHtml(cur, prev) + '<span>was ' + fmtNum.format(prev) + '</span>',
+          tip: cur == null ? label : label + '\n' + fmtNum.format(cur) + ' in ' + periodText + '\n' + fmtNum.format(prev) + ' in ' + prevText };
+      };
+      var tiles = [
+        kpi('Events', 'events'),
+        kpi('New accounts', 'accounts'),
+        { l: 'People who opened the app', n: fmtNum.format(active),
+          d: '<span>' + (accounts ? Math.round(active / accounts * 100) + '% of ' + fmtNum.format(accounts) + ' accounts' : '') + '</span>',
+          tip: 'Counted from the last time each person\'s app checked in,\nso there\'s no earlier period to compare with.' },
+        kpi('Chat messages', 'chat'),
+        kpi('Group joins', 'group_joins'),
+        kpi('Files attached', 'files')
+      ];
+      $('an-kpis').innerHTML = tiles.map(function (t) {
+        var drill = t.m ? ' class="drill" data-an-metric-tile="' + t.m + '"' + (t.m === analyticsMetric ? ' aria-current="true"' : '') : '';
+        return '<div' + drill + ' data-tip="' + esc(t.tip + (t.m ? '\nClick to chart it.' : '')) + '"><div class="l">' + esc(t.l) + '</div><div class="n">' + esc(t.n) + '</div><div class="d">' + t.d + '</div></div>';
+      }).join('');
+
+      renderAnalyticsChart(w);
+
+      // ---- When events happen ----
+      var periodEvents = eventsIn(w.from, w.to);
+      var grid = WEEKDAYS.map(function () { return [0, 0, 0, 0]; });
+      periodEvents.forEach(function (ev) {
+        var d = wall(ev.start), h = d.getUTCHours();
+        grid[(d.getUTCDay() + 6) % 7][isAllDay(ev) ? 3 : h < 12 ? 0 : h < 17 ? 1 : 2]++;
+      });
+      var heatMax = Math.max.apply(null, grid.map(function (r) { return Math.max.apply(null, r); }));
+      var best = { n: 0 };
+      grid.forEach(function (r, di) { r.forEach(function (n, pi) { if (n > best.n) best = { n: n, d: di, p: pi }; }); });
+      $('an-heat').innerHTML = '<div class="heat">' +
+        '<span></span>' + DAYPARTS.map(function (p) { return '<span class="h" title="' + esc(p.note) + '">' + esc(p.label) + '</span>'; }).join('') +
+        grid.map(function (r, di) {
+          return '<span class="r">' + WEEKDAYS[di].slice(0, 3) + '</span>' + r.map(function (n, pi) {
+            var pct = heatMax ? Math.round(12 + 78 * n / heatMax) : 0;
+            var style = n ? ' style="background:color-mix(in srgb, var(--brand) ' + pct + '%, var(--surface-2));color:' + (pct > 50 ? '#fff' : 'var(--ink)') + '"' : '';
+            var drill = n ? ' drill" data-an-drill="heat" data-an-key="' + di + ',' + pi : '';
+            return '<span class="c' + drill + '"' + style + ' data-tip="' + esc(WEEKDAYS[di] + ', ' + DAYPARTS[pi].note + '\n' + countWord(n, 'event') + (n ? '\nClick to see them.' : '')) + '">' + (n || '') + '</span>';
+          }).join('');
+        }).join('') + '</div>' +
+        '<p class="an-note">' + (best.n
+          ? 'Busiest: ' + esc(WEEKDAYS[best.d]) + ' ' + esc(DAYPARTS[best.p].long) + ' (' + countWord(best.n, 'event') + '). Brighter blue means more events.'
+          : 'No events in this period.') + '</p>';
+
+      // ---- Breakdowns from the event list ----
+      $('an-where').innerHTML = hbarsHtml(tally(periodEvents, eventPlace), { id: 'where', drill: 'place' });
+      $('an-depts').innerHTML = hbarsHtml(tally(periodEvents, function (ev) { return ev.posterDept || 'No department given'; }), { id: 'depts', drill: 'dept' });
+      $('an-posters').innerHTML = hbarsHtml(tally(periodEvents, function (ev) { return ev.posterName || ''; }).map(function (x) {
+        var withDept = periodEvents.filter(function (ev) { return ev.posterName === x.label && ev.posterDept; })[0];
+        x.sub = withDept ? withDept.posterDept : '';
+        return x;
+      }), { id: 'posters', drill: 'poster' });
+      $('an-locations').innerHTML = hbarsHtml(tally(periodEvents, function (ev) { return ev.location; }), { id: 'locations', drill: 'location' });
+
+      // ---- From admin_analytics ----
+      var waiting = '<li class="empty">' + (analyticsError ? 'Not available yet: see the note at the top.' : 'Loading…') + '</li>';
+      var eventItems = function (list) {
+        return (list || []).map(function (e) {
+          return { label: e.title, n: e.n, chatId: e.id,
+            sub: fmtDate.format(wall(e.start_time)) + ' · ' + (e.event_type === 'shared' ? 'Group' : e.event_type === 'calendar' ? 'Calendar' : 'Public') +
+              (e.people ? ' · ' + countWord(e.people, 'person') : '') };
+        });
+      };
+      $('an-discussed').innerHTML = data ? hbarsHtml(eventItems(data.top_discussed), { id: 'discussed', one: 'chat message', share: false, empty: 'No chat messages in this period.' }) : waiting;
+      $('an-joined').innerHTML = data ? hbarsHtml((data.top_group_joins || []).map(function (g) { return { label: g.name, n: g.n }; }),
+        { id: 'groupjoins', drill: 'group', one: 'new member', share: false, empty: 'Nobody joined a group in this period.' }) : waiting;
+      if (data) {
+        var t = data.totals || {};
+        $('an-groups-sub').textContent = 'Members now, and events in this period. ' + countWord(t.groups || 0, 'group') + ' in all, with ' +
+          countWord(t.people_in_groups || 0, 'person') + ' in at least one.';
+        $('an-groups').innerHTML = hbarsHtml((data.top_groups || []).map(function (g) {
+          return { label: g.name, n: g.members, sub: countWord(g.events, 'event') + ' in this period' };
+        }), { id: 'groups', drill: 'group', one: 'member', share: false, empty: 'No groups yet.' });
+      } else {
+        $('an-groups').innerHTML = waiting;
+      }
+
+      // ---- People ----
+      $('an-roles').innerHTML = hbarsHtml(ROLES.map(function (r) {
+        var list = users.filter(function (u) { return u.role === r; });
+        var fresh = list.filter(function (u) { return u.created_at && inRange(userDay(u), w.from, w.to); }).length;
+        return { label: ROLE_LABEL[r] + 's', n: list.length, sub: fresh ? fresh + ' new in this period' : '' };
+      }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n; }), { one: 'account', empty: 'No accounts yet.' });
+      var byPlatform = {};
+      activeRows.forEach(function (r) { (byPlatform[r.platform] = byPlatform[r.platform] || {})[r.user_id] = true; });
+      $('an-platforms').innerHTML = hbarsHtml(Object.keys(byPlatform).map(function (p) {
+        return { label: PLATFORM_LABEL[p] || p, n: Object.keys(byPlatform[p]).length };
+      }).sort(function (a, b) { return b.n - a.n; }), { one: 'person', share: false,
+        empty: appUsageError ? 'Not available: which app each person uses is ' + appUsageError : 'Nobody opened the app in this period.' });
+      $('an-versions').innerHTML = ['android', 'windows', 'web'].map(function (p) {
+        var known = activeRows.filter(function (r) { return r.platform === p && appStatus(r) !== 'unknown'; });
+        if (!known.length || !appLatest[p]) return '';
+        var latest = known.filter(function (r) { return appStatus(r) === 'latest'; }).length;
+        var pct = Math.round(latest / known.length * 100);
+        return '<div class="meter' + (pct < 50 ? ' warn' : '') + '"><div class="top"><strong>' + esc(PLATFORM_LABEL[p]) + ' up to date</strong><span>' + pct + '%</span></div>' +
+          '<div class="bar"><div style="width:' + pct + '%"></div></div>' +
+          '<div class="foot">' + fmtNum.format(latest) + ' of ' + fmtNum.format(known.length) + ' on ' + esc(appLatest[p].version) + ', the newest</div></div>';
+      }).join('');
+
+      // ---- What stands out ----
+      var notes = [];
+      var evCur = countIn('events', w.from, w.to), evPrev = countIn('events', w.prevFrom, w.prevTo);
+      var evPct = pctChange(evCur, evPrev);
+      if (evCur || evPrev) {
+        notes.push(evPct == null
+          ? countWord(evCur, 'event') + ' in this period, and none in the one before.'
+          : 'Events are ' + (evPct > 0 ? 'up ' + evPct + '%' : evPct < 0 ? 'down ' + -evPct + '%' : 'the same') +
+            ' from the period before (' + fmtNum.format(evCur) + ', was ' + fmtNum.format(evPrev) + ').');
+      }
+      if (best.n >= 3) notes.push('Events cluster on ' + WEEKDAYS[best.d] + ' ' + DAYPARTS[best.p].long + ': ' + countWord(best.n, 'event') + ' of ' + fmtNum.format(periodEvents.length) + '.');
+      var topDept = tally(periodEvents, function (ev) { return ev.posterDept; })[0];
+      if (topDept) notes.push(topDept.label + ' posted the most events: ' + fmtNum.format(topDept.n) + ' (' + Math.round(topDept.n / periodEvents.length * 100) + '%).');
+      if (accounts) notes.push(fmtNum.format(active) + ' of ' + fmtNum.format(accounts) + ' accounts (' + Math.round(active / accounts * 100) + '%) opened the app in this period.');
+      var acCur = countIn('accounts', w.from, w.to), acPrev = countIn('accounts', w.prevFrom, w.prevTo);
+      if (acCur) notes.push(countWord(acCur, 'new account') + ' signed up' + (acPrev ? ', ' + (acCur > acPrev ? 'up' : acCur < acPrev ? 'down' : 'the same as') + ' from ' + fmtNum.format(acPrev) + ' the period before.' : '.'));
+      if (data && data.top_discussed && data.top_discussed[0]) {
+        var td = data.top_discussed[0];
+        notes.push('“' + td.title + '” had the busiest chat, with ' + countWord(td.n, 'message') + '.');
+      }
+      var outdated = distinctUsers(activeRows.filter(function (r) { return appStatus(r) === 'old'; }));
+      if (outdated) notes.push(countWord(outdated, 'person') + ' opened an older version of the app. Users → All shows who.');
+      var noDept = periodEvents.filter(function (ev) { return !ev.posterDept; }).length;
+      if (noDept && noDept / periodEvents.length >= 0.25) {
+        notes.push(Math.round(noDept / periodEvents.length * 100) + '% of events have no department, so they can\'t be credited to an office.');
+      }
+      $('an-insights').innerHTML = (notes.length ? notes : ['Not much has happened in this period yet.']).map(function (n) {
+        return '<li>' + INSIGHT_ICON + '<span>' + esc(n) + '</span></li>';
+      }).join('');
+      document.querySelectorAll('#view-analytics .hbars').forEach(function (ul) {
+        var more = ul.querySelector('[data-an-expand]');
+        ul.classList.toggle('expanded', !!(more && anExpanded[more.dataset.anExpand]));
+      });
+    }
+
+    // ---- The events behind a number, and one event's chat ----
+    var fmtChatTime = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+    var fmtChatDay = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    var TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+    var anChatEventId = null;
+    function drillMatch(kind, key, w) {
+      if (kind === 'place') return function (ev) { return eventPlace(ev) === key; };
+      if (kind === 'dept') return function (ev) { return (ev.posterDept || 'No department given') === key; };
+      if (kind === 'poster') return function (ev) { return ev.posterName === key; };
+      if (kind === 'location') return function (ev) { return ev.location === key; };
+      if (kind === 'group') return function (ev) { return ev.type === 'shared' && ev.groupName === key; };
+      if (kind === 'bucket') return function (ev) { return bucketKey(evDay(ev), w.unit) === key; };
+      if (kind === 'heat') {
+        var dp = key.split(','), di = +dp[0], pi = +dp[1];
+        return function (ev) {
+          var d = wall(ev.start), h = d.getUTCHours();
+          return (d.getUTCDay() + 6) % 7 === di && (isAllDay(ev) ? 3 : h < 12 ? 0 : h < 17 ? 1 : 2) === pi;
+        };
+      }
+      return function () { return false; };
+    }
+    function drillTitle(kind, key, w) {
+      if (kind === 'bucket') return bucketLabel(key, w.unit, true);
+      if (kind === 'heat') { var dp = key.split(','); return WEEKDAYS[+dp[0]] + ', ' + DAYPARTS[+dp[1]].note; }
+      if (kind === 'group') return key + ' (group)';
+      return key;
+    }
+    function anDialog(title, sub, body, openEventId) {
+      $('an-dialog-title').textContent = title;
+      $('an-dialog-sub').textContent = sub;
+      $('an-dialog-body').innerHTML = body;
+      $('an-dialog-body').scrollTop = 0;
+      var open = $('an-dialog-open');
+      open.classList.toggle('hidden', !(openEventId && eventById(openEventId)));
+      open.dataset.event = openEventId || '';
+      if (!$('an-dialog').open) $('an-dialog').showModal();
+      // Not the scrolling list: the browser would draw its focus ring around it.
+      $('an-dialog-close').focus();
+    }
+    function openDrill(kind, key) {
+      var w = analyticsWindow();
+      var list = eventsIn(w.from, w.to).filter(drillMatch(kind, key, w))
+        .sort(function (a, b) { return wall(a.start) - wall(b.start); });
+      var now = nowWallMs();
+      var upcoming = list.filter(function (ev) { return wall(ev.end).getTime() >= now; }).length;
+      anChatEventId = null;
+      anDialog(drillTitle(kind, key, w),
+        countWord(list.length, 'event') + (kind === 'bucket' ? '' : ' in ' + rangeText(w.from, w.to)) + (upcoming ? ', ' + upcoming + ' still to come' : '') + '. Click one to open it.',
+        list.length ? '<ul class="an-evlist">' + list.map(function (ev) {
+          var poster = [ev.posterName, ev.posterDept].filter(Boolean).join(', ');
+          return '<li><button type="button" class="an-ev" data-an-open="' + esc(ev.id) + '">' +
+            '<span class="when">' + esc(fmtDate.format(wall(ev.start))) + '<small>' + esc(isAllDay(ev) ? 'All day' : fmtTime.format(wall(ev.start))) + '</small></span>' +
+            '<span class="what"><strong>' + esc(ev.title) + '</strong><small>' + esc(ev.location) + (poster ? ' · ' + esc(poster) : '') + '</small></span>' +
+            typePill(ev) + '</button></li>';
+        }).join('') + '</ul>' : '<p class="empty">No events.</p>');
+    }
+    function chatMessageHtml(m) {
+      var name = m.author_name || 'Someone';
+      var role = m.author_role && m.author_role !== 'citizen' && ROLE_LABEL[m.author_role]
+        ? '<span class="pill ' + esc(m.author_role) + '">' + esc(ROLE_LABEL[m.author_role]) + '</span>' : '';
+      return '<li class="msg' + (m.deleted_at ? ' removed' : '') + '">' +
+        avatarHtml({ name: name, url: m.author_avatar_url, role: m.author_role }) +
+        '<div style="min-width:0"><div class="msg-head"><strong>' + esc(name) + '</strong>' + role +
+          '<span class="when">' + esc(fmtChatTime.format(new Date(m.created_at))) + (m.edited_at && !m.deleted_at ? ' · edited' : '') + '</span></div>' +
+          '<div class="msg-body">' + (m.deleted_at ? 'Message removed' : esc(m.body)) + '</div></div>' +
+        (m.deleted_at ? '<span></span>' : '<button class="icon-btn" type="button" data-an-remove="' + esc(m.id) + '" title="Remove this message" aria-label="Remove this message from ' + esc(name) + '">' + TRASH_ICON + '</button>') +
+        '</li>';
+    }
+    function openChat(eventId) {
+      var info = ((analyticsData[analyticsPeriod] || {}).top_discussed || []).filter(function (e) { return e.id === eventId; })[0] || {};
+      var ev = eventById(eventId);
+      var title = (ev && ev.title) || info.title || 'Event chat';
+      var start = (ev && ev.start) || info.start_time;
+      var when = start ? fmtDate.format(wall(start)) : '';
+      anChatEventId = eventId;
+      anDialog(title, when ? when + ' · Loading the chat…' : 'Loading the chat…', '<p class="an-note" style="padding:0">Loading…</p>', eventId);
+      return sb.rpc('admin_event_chat', { p_event_id: eventId }).then(function (res) {
+        if (anChatEventId !== eventId) return;
+        if (res.error) {
+          $('an-dialog-sub').textContent = when;
+          $('an-dialog-body').innerHTML = '<div class="notice warn" style="margin:0">' + esc(res.error.code === 'PGRST202'
+            ? 'Reading chats here needs the updated "Analytics page" block at the end of supabase/barangay_events.sql. Run it in the Supabase SQL editor.'
+            : 'Couldn\'t load this chat: ' + errorText(res.error)) + '</div>';
+          return;
+        }
+        var msgs = res.data || [];
+        var live = msgs.filter(function (m) { return !m.deleted_at; });
+        $('an-dialog-sub').textContent = (when ? when + ' · ' : '') + countWord(live.length, 'message') + ' from ' +
+          countWord(distinctUsers(live), 'person') + (msgs.length > live.length ? ', ' + (msgs.length - live.length) + ' removed' : '') + '.';
+        var lastDay = '';
+        $('an-dialog-body').innerHTML = msgs.length ? '<ul class="chat">' + msgs.map(function (m) {
+          var day = fmtChatDay.format(new Date(m.created_at));
+          var sep = day !== lastDay ? '<li class="chat-day">' + esc(day) + '</li>' : '';
+          lastDay = day;
+          return sep + chatMessageHtml(m);
+        }).join('') + '</ul>' : '<p class="empty">No messages in this chat.</p>';
+      }, function (err) {
+        if (anChatEventId === eventId) $('an-dialog-body').innerHTML = '<div class="notice error" style="margin:0">' + esc(errorText(err)) + '</div>';
+      });
+    }
+    function removeChatMessage(btn) {
+      var eventId = anChatEventId;
+      confirmDialog({
+        title: 'Remove this message?',
+        text: 'Everyone in the chat will see "Message removed" in its place. This can\'t be undone.',
+        confirm: 'Remove', danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        btn.disabled = true;
+        return sb.rpc('delete_event_comment', { p_comment_id: btn.dataset.anRemove }).then(function (res) {
+          if (res.error) { btn.disabled = false; toast(errorText(res.error)); return; }
+          toast('Message removed.');
+          if (anChatEventId === eventId) return openChat(eventId);
+        });
+      });
+    }
+    $('an-dialog-close').addEventListener('click', function () { $('an-dialog').close(); });
+    $('an-dialog').addEventListener('close', function () { anChatEventId = null; });
+    $('an-dialog-open').addEventListener('click', function () {
+      var ev = eventById(this.dataset.event);
+      $('an-dialog').close();
+      if (ev) openEventForm(ev);
+    });
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-an-drill], [data-an-chat], [data-an-expand], [data-an-open], [data-an-remove], [data-an-metric-tile]');
+      if (!t) return;
+      if (t.dataset.anExpand) {
+        anExpanded[t.dataset.anExpand] = !anExpanded[t.dataset.anExpand];
+        renderAnalytics();
+      } else if (t.dataset.anChat) {
+        unawaited_(openChat(t.dataset.anChat));
+      } else if (t.dataset.anDrill) {
+        openDrill(t.dataset.anDrill, t.dataset.anKey);
+      } else if (t.dataset.anOpen) {
+        var ev = eventById(t.dataset.anOpen);
+        $('an-dialog').close();
+        if (ev) openEventForm(ev);
+      } else if (t.dataset.anRemove) {
+        removeChatMessage(t);
+      } else if (t.dataset.anMetricTile) {
+        analyticsMetric = t.dataset.anMetricTile;
+        renderAnalytics();
+        $('an-chart').closest('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    // ---- CSV (opens in Excel) ----
+    function analyticsCsv() {
+      var w = analyticsWindow();
+      var data = analyticsData[w.id];
+      var rows = [['eBongabong Calendar analytics', AN_PERIOD_LABEL[w.id], rangeText(w.from, w.to), 'compared with ' + rangeText(w.prevFrom, w.prevTo)], []];
+      rows.push(['Summary', 'Measure', 'This period', 'Period before', 'Change']);
+      AN_METRICS.forEach(function (m) {
+        var cur = countIn(m.key, w.from, w.to), prev = countIn(m.key, w.prevFrom, w.prevTo);
+        rows.push(['Summary', m.label, cur == null ? '' : cur, prev == null ? '' : prev, cur != null && prev ? pctChange(cur, prev) + '%' : '']);
+      });
+      rows.push(['Summary', 'People who opened the app', distinctUsers(activeSince(w.from)), '', '']);
+      rows.push(['Summary', 'Accounts in all', users.length, '', '']);
+      rows.push([]);
+      var buckets = bucketList(w);
+      var perMetric = AN_METRICS.map(function (m) {
+        var s = chartSeries(w, m.key);
+        return buckets.map(function (b) { return s ? s.reduce(function (t, se) { return t + (se.v[b] || 0); }, 0) : ''; });
+      });
+      rows.push(['Over time', unitHeading(w.unit)].concat(AN_METRICS.map(function (m) { return m.label; })));
+      buckets.forEach(function (b, i) { rows.push(['Over time', b].concat(perMetric.map(function (col) { return col[i]; }))); });
+      rows.push([]);
+      var periodEvents = eventsIn(w.from, w.to);
+      var section = function (name, items) {
+        rows.push([name, 'Name', 'Count']);
+        items.forEach(function (x) { rows.push([name, x.label, x.n]); });
+        rows.push([]);
+      };
+      section('Where events are posted', tally(periodEvents, eventPlace));
+      section('Offices posting events', tally(periodEvents, function (ev) { return ev.posterDept || 'No department given'; }));
+      section('Most active posters', tally(periodEvents, function (ev) { return ev.posterName; }));
+      section('Busiest locations', tally(periodEvents, function (ev) { return ev.location; }));
+      if (data) {
+        var dated = function (e) { return { label: e.title + ' (' + String(e.start_time).slice(0, 10) + ')', n: e.n }; };
+        section('Most discussed events (chat messages)', (data.top_discussed || []).map(dated));
+        section('Groups gaining members (people who joined)', (data.top_group_joins || []).map(function (g) { return { label: g.name, n: g.n }; }));
+        section('Largest groups (members)', (data.top_groups || []).map(function (g) { return { label: g.name, n: g.members }; }));
+      }
+      var cell = function (v) { v = v == null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      return '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n');
+    }
+    $('an-csv').addEventListener('click', function () {
+      var w = analyticsWindow();
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([analyticsCsv()], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'ecalendar-analytics-' + w.from + '-to-' + addDays(w.to, -1) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    });
+    $('an-print').addEventListener('click', function () { window.print(); });
+    $('an-range').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-an-period]');
+      if (!b) return;
+      analyticsPeriod = b.dataset.anPeriod;
+      renderAnalytics();
+      unawaited_(loadAnalytics());
+    });
+    $('an-metric').addEventListener('change', function () {
+      analyticsMetric = this.value;
+      renderAnalyticsChart(analyticsWindow());
+    });
+
+    // One tooltip for every chart mark on the Analytics page.
+    var chartTip = document.createElement('div');
+    chartTip.className = 'chart-tip';
+    chartTip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(chartTip);
+    document.addEventListener('mousemove', function (e) {
+      var t = e.target.closest && e.target.closest('#view-analytics [data-tip]');
+      if (!t) { chartTip.classList.remove('show'); return; }
+      chartTip.textContent = t.dataset.tip;
+      chartTip.classList.add('show');
+      var x = e.clientX + 14, y = e.clientY + 14;
+      var r = chartTip.getBoundingClientRect();
+      if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+      if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 14;
+      chartTip.style.left = x + 'px';
+      chartTip.style.top = y + 'px';
+    });
+    window.addEventListener('scroll', function () { chartTip.classList.remove('show'); }, { passive: true });
+
     // ---------- Loading ----------
     function loadUsers() {
       return sb.rpc('list_all_users').then(function (res) {
         if (res.error) throw res.error;
         users = res.data || [];
-        renderUsers(); renderAdmins(); renderSignups(); renderNav(); renderDashboard(); renderCategories(); renderPictures(); renderReport();
+        renderUsers(); renderAdmins(); renderSignups(); renderNav(); renderDashboard(); renderCategories(); renderPictures(); renderReport(); renderAnalytics();
+      });
+    }
+    function loadAppUsage() {
+      return sb.rpc('admin_list_app_usage').then(function (res) {
+        if (res.error) {
+          appUsage = [];
+          appUsageError = missingBackend(res.error) ? 'not set up yet. Run the "Which app and version each person uses" block in supabase/barangay_events.sql.' : errorText(res.error);
+        } else {
+          appUsageError = null;
+          appUsage = res.data || [];
+        }
+        renderUsers(); renderAnalytics();
+      });
+    }
+    // Newest versions: the download page's list for the installed apps, and
+    // the website's own version.json (what a reload of the website gets).
+    function loadAppLatest() {
+      var get = function (url) {
+        return fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      };
+      return Promise.all([get(DOWNLOAD_LATEST_URL), get(WEB_VERSION_URL)]).then(function (r) {
+        var dl = r[0] || {}, web = r[1];
+        appLatest = {
+          android: dl.android ? { version: dl.android.version, build: dl.android.build } : null,
+          windows: dl.windows ? { version: dl.windows.version, build: dl.windows.build } : null,
+          web: web && web.version ? { version: web.version, build: web.build_number } : null
+        };
+        renderUsers(); renderAnalytics();
       });
     }
     function loadApplications() {
@@ -3879,7 +5354,7 @@
           eventsError = null;
           events = (res.data || []).map(mapEvent);
         }
-        renderEvents(); renderDashboard(); renderCategories(); renderReport();
+        renderEvents(); renderDashboard(); renderCategories(); renderReport(); renderAnalytics();
       });
     }
     function loadStats() {
@@ -3917,7 +5392,7 @@
           calendars = res.data || [];
           calendarHandlers = results[1].error ? [] : (results[1].data || []);
         }
-        renderCategories(); renderEvents(); renderDashboard(); renderApiScope(); renderApiKeys();
+        renderCategories(); renderEvents(); renderDashboard(); renderApiScope(); renderApiKeys(); renderAnalytics();
       });
     }
     function loadApiKeys() {
@@ -3942,7 +5417,8 @@
       return sb.from('app_settings').select('key, value').then(function (res) {
         settings = {};
         (res.data || []).forEach(function (r) { settings[r.key] = r.value; });
-        renderBackupHistory(); renderSignups(); renderNav(); renderDashboard(); renderReport(); renderSeason();
+        renderBackupHistory(); renderSignups(); renderNav(); renderDashboard(); renderReport(); renderSeason(); resetSoundChoice(); renderSounds();
+        return loadUploadedSounds();
       });
     }
     function loadBackupHistory() {
@@ -3993,7 +5469,8 @@
     function loadAll() {
       return Promise.all([
         loadUsers(), loadApplications(), loadEvents(), loadStats(), loadLocations(),
-        loadCategories(), loadSettings(), loadBackupHistory(), loadUsage(), loadPresets(), loadReports(), loadApiKeys()
+        loadCategories(), loadSettings(), loadBackupHistory(), loadUsage(), loadPresets(), loadReports(), loadApiKeys(),
+        loadAppUsage(), loadAppLatest(), currentRoute().view === 'analytics' ? loadAnalytics(true) : (analyticsData = {}, null)
       ]).catch(function (err) { toast(errorText(err)); });
     }
     $('refresh-btn').addEventListener('click', function () {

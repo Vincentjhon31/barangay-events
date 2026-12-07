@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'notification_sounds.dart';
 
 /// One FCM topic every device always listens to; public events are pushed
 /// here regardless of who created them.
@@ -28,36 +31,31 @@ const String appUpdatesTopic = 'app-updates';
 const String newSignupsPortalUrl = 'https://calendar.bongabong.gov.ph/lgu-admin/#users/new';
 
 /// The app's own notification sound: android/app/src/main/res/raw/
-/// in_app_notify.mp3 (copied from assets/in-app-notify2.mp3). The push
+/// in_app_notify.mp3 (also assets/sounds/in_app_notify.mp3). The push
 /// functions name it too ("in_app_notify"), for older Android versions.
 const RawResourceAndroidNotificationSound _appSound = RawResourceAndroidNotificationSound('in_app_notify');
 
+/// The general channel: app updates, new sign-ups, and anything without a
+/// sound of its own. Also the manifest's default channel, so a push naming
+/// a channel this phone doesn't have yet (a sound the superadmin just
+/// changed, before the app made its channel) still shows, with this sound.
+///
 /// Android fixes a channel's sound when the channel is first created and
-/// never lets the app change it, so adding the custom sound meant new
-/// channel ids ("_v2"). The old ids are deleted on startup (see
+/// never lets the app change it, which is why ids carry a version ("_v2")
+/// and why each event/chat sound has its own channel (see
+/// lib/notification_sounds.dart). Old ids are deleted on startup (see
 /// [_retiredChannelIds]) so people don't see duplicates in settings.
-/// The manifest's default channel and every push function use these ids.
-const AndroidNotificationChannel _eventUpdatesChannel = AndroidNotificationChannel(
+const AndroidNotificationChannel _generalChannel = AndroidNotificationChannel(
   'event_updates_v2',
-  'Event updates',
-  description: 'New public and group events, reminders, and app updates.',
+  'Updates and notices',
+  description: 'App updates and other notices.',
   importance: Importance.high,
   sound: _appSound,
 );
 
-/// Chat messages get their own channel, so someone can mute (or change
-/// the sound of) event chats in Android's settings without losing event
-/// announcements and reminders. send-chat-notification targets this id.
-const AndroidNotificationChannel _eventChatChannel = AndroidNotificationChannel(
-  'event_chat_v2',
-  'Event chat',
-  description: 'New messages in the chats of events you posted, joined in, or belong to the group of.',
-  importance: Importance.high,
-  sound: _appSound,
-);
-
-/// Channels from before the custom sound (see [_eventUpdatesChannel]).
-const List<String> _retiredChannelIds = ['event_updates', 'event_chat'];
+/// Channels no longer used. 'event_chat_v2' was the chat channel before
+/// each kind of push got its own chosen sound.
+const List<String> _retiredChannelIds = ['event_updates', 'event_chat', 'event_chat_v2'];
 
 /// What a chat push carries (see supabase/functions/send-chat-notification).
 class ChatPushMessage {
@@ -130,8 +128,13 @@ class FirebasePushNotificationService implements PushNotificationService {
   FirebasePushNotificationService({
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? localNotifications,
+    this.soundManager,
   })  : _providedMessaging = messaging,
         _providedLocalNotifications = localNotifications;
+
+  /// Keeps the per-kind sound channels in step with the superadmin's
+  /// choice. Null = everything uses the general channel.
+  final NotificationSoundManager? soundManager;
 
   // Deliberately NOT resolved as constructor-parameter defaults: those run
   // the instant this object is constructed, and `main()` constructs this
@@ -159,6 +162,8 @@ class FirebasePushNotificationService implements PushNotificationService {
   static bool _initialized = false;
   static StreamSubscription<RemoteMessage>? _foregroundSubscription;
   static StreamSubscription<RemoteMessage>? _openedAppSubscription;
+  static AppLifecycleListener? _lifecycleListener;
+  DateTime? _lastSoundSync;
 
   // On Android one tap can reach Dart twice: when the tap starts the app,
   // the plugin emits onMessageOpenedApp for the launch intent AND keeps the
@@ -218,10 +223,17 @@ class FirebasePushNotificationService implements PushNotificationService {
     await _localNotifications.initialize(settings: initSettings);
     final android = _localNotifications
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await android?.createNotificationChannel(_eventUpdatesChannel);
-    await android?.createNotificationChannel(_eventChatChannel);
+    await android?.createNotificationChannel(_generalChannel);
     for (final id in _retiredChannelIds) {
       await android?.deleteNotificationChannel(channelId: id);
+    }
+    if (android != null && soundManager != null) {
+      final api = PluginNotificationChannelApi(android);
+      unawaited(_syncSounds(api));
+      // A changed sound reaches a phone the next time the app comes back
+      // to the front, not only at the next cold start.
+      _lifecycleListener?.dispose();
+      _lifecycleListener = AppLifecycleListener(onResume: () => unawaited(_syncSounds(api, throttle: true)));
     }
 
     await _resetStaleTopicsOnce(await SharedPreferences.getInstance());
@@ -234,6 +246,29 @@ class FirebasePushNotificationService implements PushNotificationService {
     final initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) _handleNotificationTap(initialMessage);
   }
+
+  Future<void> _syncSounds(NotificationChannelApi api, {bool throttle = false}) async {
+    final last = _lastSoundSync;
+    if (throttle && last != null && DateTime.now().difference(last) < const Duration(minutes: 5)) return;
+    _lastSoundSync = DateTime.now();
+    try {
+      await soundManager!.sync(api);
+    } catch (_) {
+      // Keeps the channels from the last run; tried again on resume.
+    }
+  }
+
+  /// Which chosen sound a push uses (see supabase/functions/_shared/
+  /// notification_sounds.ts); null for app updates, sign-ups and the like.
+  static NotificationSoundKind? soundKindFor(Map<String, dynamic> data) => switch (data['type']) {
+        'chat_message' => NotificationSoundKind.chat,
+        'event_reminder' => NotificationSoundKind.event,
+        _ => switch (data['changeType']) {
+            'INSERT' => NotificationSoundKind.newEvent,
+            'UPDATE' || 'DELETE' => NotificationSoundKind.event,
+            _ => null,
+          },
+      };
 
   /// One-time cleanup (per install). Before the fix above, each sign-in's
   /// fresh service never knew the previous account, so a phone that had
@@ -315,34 +350,27 @@ class FirebasePushNotificationService implements PushNotificationService {
     final notification = message.notification;
     if (notification == null) return;
 
+    // Same channel (so same sound) a background push of this kind gets.
+    final kind = soundKindFor(message.data);
+    final channel = (kind == null ? null : soundManager?.channelFor(kind)) ?? _generalChannel;
     await _localNotifications.show(
       id: _notificationIdFor(message),
       title: notification.title,
       body: notification.body,
       notificationDetails: NotificationDetails(
-        android: isChat
-            ? AndroidNotificationDetails(
-                _eventChatChannel.id,
-                _eventChatChannel.name,
-                channelDescription: _eventChatChannel.description,
-                importance: Importance.high,
-                priority: Priority.high,
-                sound: _appSound,
-                // Every new message in a chat should alert, even though it
-                // replaces that chat's previous notification in the tray.
-                onlyAlertOnce: false,
-              )
-            : AndroidNotificationDetails(
-                _eventUpdatesChannel.id,
-                _eventUpdatesChannel.name,
-                channelDescription: _eventUpdatesChannel.description,
-                importance: Importance.high,
-                priority: Priority.high,
-                sound: _appSound,
-                // A duplicate that replaces an already-showing notification
-                // (same id, see _notificationIdFor) updates it silently.
-                onlyAlertOnce: true,
-              ),
+        android: AndroidNotificationDetails(
+          channel.id,
+          channel.name,
+          channelDescription: channel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: channel.sound,
+          // Every new message in a chat should alert, even though it
+          // replaces that chat's previous notification in the tray; a
+          // duplicate of anything else (same id, see _notificationIdFor)
+          // updates the one already showing silently.
+          onlyAlertOnce: !isChat,
+        ),
       ),
     );
   }

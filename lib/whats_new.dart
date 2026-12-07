@@ -123,13 +123,43 @@ Future<void> showWhatsNewAfterUpdateIfNeeded(
   final seen = prefs.getString(_seenVersionKey);
   await prefs.setString(_seenVersionKey, version);
   if (seen == version || (seen == null && !updatedSinceInstall)) return;
-  final entry = await bundledWhatsNewFor(version);
-  if (entry == null || !context.mounted) return;
-  await showWhatsNewSheet(context, entry.version, entry.items);
+  final List<WhatsNewEntry> entries;
+  try {
+    entries = parseWhatsNew(await loadWhatsNewMarkdown());
+  } catch (_) {
+    return; // No notes bundled — nothing to show.
+  }
+  // Someone who skipped versions sees every one they missed, newest first:
+  // all versions after the one they last saw, up to this one. With no saved
+  // version there's no telling how far back they were, so only this one.
+  final missed = entries
+      .where((entry) =>
+          _compareVersions(entry.version, version) <= 0 &&
+          (seen == null ? entry.version == version : _compareVersions(entry.version, seen) > 0))
+      .toList()
+    ..sort((a, b) => _compareVersions(b.version, a.version));
+  if (missed.isEmpty || !context.mounted) return;
+  await showWhatsNewSheet(context, missed.first.version, missed.first.items, earlier: missed.sublist(1));
 }
 
-/// A bottom sheet listing what's new in [version].
-Future<void> showWhatsNewSheet(BuildContext context, String version, List<String> items) {
+/// By number, so 1.10.0 comes after 1.9.0.
+int _compareVersions(String a, String b) {
+  final x = a.split('.'), y = b.split('.');
+  for (var i = 0; i < 3; i++) {
+    final diff = (i < x.length ? int.tryParse(x[i]) ?? 0 : 0) - (i < y.length ? int.tryParse(y[i]) ?? 0 : 0);
+    if (diff != 0) return diff;
+  }
+  return 0;
+}
+
+/// A bottom sheet listing what's new in [version], then in each of the
+/// [earlier] versions under its own heading.
+Future<void> showWhatsNewSheet(
+  BuildContext context,
+  String version,
+  List<String> items, {
+  List<WhatsNewEntry> earlier = const [],
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -159,6 +189,15 @@ Future<void> showWhatsNewSheet(BuildContext context, String version, List<String
                 ),
                 const SizedBox(height: 16),
                 WhatsNewList(items: items),
+                for (final entry in earlier) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.whatsNewInVersion(entry.version),
+                    style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 12),
+                  WhatsNewList(items: entry.items),
+                ],
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),

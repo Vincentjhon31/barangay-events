@@ -21,6 +21,7 @@ import 'privacy_policy_page.dart';
 import 'responsive_scale.dart';
 import 'security_page.dart';
 import 'theme_controller.dart';
+import 'web_push.dart';
 
 /// The Profile tab: a hub that shows the user's identity and links out to
 /// dedicated pages for Profile Information, Settings, and About.
@@ -1345,7 +1346,7 @@ class _GroupsTabState extends State<GroupsTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildModuleTile(
-                  icon: FontAwesomeIcons.key,
+                  icon: FontAwesomeIcons.qrcode,
                   tint: const Color(0xFFFFA726),
                   label: l10n.groupsJoinTile,
                   caption: l10n.groupsJoinCaption,
@@ -1610,6 +1611,9 @@ class SettingsPage extends StatelessWidget {
                   summary: reminderOptions.firstWhere((option) => option.$1 == reminder).$3,
                   hint: l10n.settingsNotificationsHint,
                   children: [
+                    // Web only: pushes need turning on per browser.
+                    if (WebPushNotificationService.current case final webPush?)
+                      WebPushCard(service: webPush),
                     for (final (preference, icon, label) in reminderOptions)
                       _ThemeOptionTile(
                         icon: icon,

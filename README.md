@@ -36,7 +36,9 @@ flutter build web --no-tree-shake-icons
 
 The build is the whole site: `index.html` at the root is the landing page
 (source: `web/index.html` and `web/landing/`; it shows the next public events
-live and the latest release from `download/releases.json`), and the app
+live and the latest release from `download/releases.json`). The earlier
+animated "one day in Bongabong" landing page is kept at `/landing-day.html`
+(source: `web/landing-day.html`). The app
 itself starts from `app/index.html` (source: `web/app/index.html`). When you
 run the app locally with `flutter run -d chrome`, open `/app/` in the browser
 tab it starts.

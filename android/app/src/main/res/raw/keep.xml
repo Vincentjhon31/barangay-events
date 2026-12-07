@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The notification sound is only referenced by name at runtime (from Dart
-     and from FCM push payloads), so tell resource shrinking to keep it. -->
+<!-- Notification sounds are only referenced by name at runtime (from Dart,
+     from FCM push payloads and from the superadmin's choice in the portal),
+     so tell resource shrinking to keep every one of them. The same files
+     live in assets/sounds/ (lib/notification_sounds.dart). -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/in_app_notify" />
+    tools:keep="@raw/in_app_notify,@raw/snd_*" />

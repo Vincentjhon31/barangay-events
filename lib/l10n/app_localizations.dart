@@ -722,6 +722,42 @@ abstract class AppLocalizations {
   /// **'Title, location, or who posted it'**
   String get feedSearchHint;
 
+  /// No description provided for @feedSortTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get feedSortTooltip;
+
+  /// No description provided for @feedSortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest posted'**
+  String get feedSortNewest;
+
+  /// No description provided for @feedSortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest posted'**
+  String get feedSortOldest;
+
+  /// No description provided for @feedSortUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Event date (upcoming first)'**
+  String get feedSortUpcoming;
+
+  /// No description provided for @feedSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (A–Z)'**
+  String get feedSortTitle;
+
+  /// No description provided for @feedTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get feedTomorrow;
+
   /// No description provided for @clearSearch.
   ///
   /// In en, this message translates to:
@@ -809,7 +845,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupsJoinCaption.
   ///
   /// In en, this message translates to:
-  /// **'Use an invite code'**
+  /// **'Type or scan an invite code'**
   String get groupsJoinCaption;
 
   /// No description provided for @myGroupsHeader.
@@ -2525,7 +2561,7 @@ abstract class AppLocalizations {
   /// No description provided for @howJoiningWorksBody.
   ///
   /// In en, this message translates to:
-  /// **'Ask whoever created the group for their 6-character code — it\'s shown right on the group\'s member page. Entering it here works for private groups too: instead of joining instantly, it sends a request the group\'s admin approves.'**
+  /// **'Ask whoever created the group for their 6-character code or QR — both are shown on the group\'s member page. Scanning or entering it here works for private groups too: instead of joining instantly, it sends a request the group\'s admin approves.'**
   String get howJoiningWorksBody;
 
   /// No description provided for @groupCodeLabel.
@@ -2563,6 +2599,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not join. Check the code and try again.'**
   String get joinGroupError;
+
+  /// No description provided for @scanQrButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get scanQrButton;
+
+  /// No description provided for @orTypeCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'or type the code'**
+  String get orTypeCodeLabel;
+
+  /// No description provided for @scanQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan group QR'**
+  String get scanQrTitle;
+
+  /// No description provided for @scanQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the group\'s QR code. It joins as soon as the code is read.'**
+  String get scanQrHint;
+
+  /// No description provided for @scanQrFromImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a QR image'**
+  String get scanQrFromImage;
+
+  /// No description provided for @qrNotGroupCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code isn\'t a group invite.'**
+  String get qrNotGroupCode;
+
+  /// No description provided for @qrNotFoundInImage.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code found in that picture.'**
+  String get qrNotFoundInImage;
+
+  /// No description provided for @shareQrButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share QR'**
+  String get shareQrButton;
+
+  /// No description provided for @groupQrCardInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan in eBongabong Calendar: Groups → Join a code → Scan QR code'**
+  String get groupQrCardInstructions;
+
+  /// No description provided for @shareGroupQrText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join \"{groupName}\" on eBongabong Calendar. Scan the QR code, or enter code {code} under Groups → Join a code.'**
+  String shareGroupQrText(String groupName, String code);
+
+  /// No description provided for @couldNotShareQrError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not share the QR code. Please try again.'**
+  String get couldNotShareQrError;
 
   /// No description provided for @couldNotLoadMembersError.
   ///
@@ -2729,7 +2831,7 @@ abstract class AppLocalizations {
   /// No description provided for @invitePeopleBody.
   ///
   /// In en, this message translates to:
-  /// **'There\'s no user directory to add people from directly — share this code instead. Anyone who enters it {action}.'**
+  /// **'There\'s no user directory to add people from directly — share this code or its QR instead. Anyone who enters or scans it {action}.'**
   String invitePeopleBody(String action);
 
   /// No description provided for @joinsInstantlyAction.
@@ -3583,6 +3685,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download in browser'**
   String get updateOpenDownloadPage;
+
+  /// No description provided for @webPushTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications on this device'**
+  String get webPushTitle;
+
+  /// No description provided for @webPushOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a notification for new events, reminders and chat messages, even when the app is closed.'**
+  String get webPushOffBody;
+
+  /// No description provided for @webPushTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get webPushTurnOn;
+
+  /// No description provided for @webPushInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get notifications on your iPhone'**
+  String get webPushInstallTitle;
+
+  /// No description provided for @webPushInstallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this app to your Home Screen first: tap the Share button, then Add to Home Screen. Open it from the new icon and turn on notifications there.'**
+  String get webPushInstallBody;
+
+  /// No description provided for @webPushOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device gets new events, reminders and chat messages.'**
+  String get webPushOnBody;
+
+  /// No description provided for @webPushOnSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'On for this device'**
+  String get webPushOnSummary;
+
+  /// No description provided for @webPushBlockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are blocked for this app. Allow them in your phone\'s or browser\'s settings, then open the app again.'**
+  String get webPushBlockedBody;
+
+  /// No description provided for @webPushFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications couldn\'t be turned on. Check your internet connection and try again.'**
+  String get webPushFailed;
+
+  /// No description provided for @webPushDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get webPushDismiss;
 }
 
 class _AppLocalizationsDelegate

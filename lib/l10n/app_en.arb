@@ -120,6 +120,12 @@
   "feedSubtitle": "New events from people you follow and the community.",
   "feedSearchLabel": "Search the feed",
   "feedSearchHint": "Title, location, or who posted it",
+  "feedSortTooltip": "Sort",
+  "feedSortNewest": "Newest posted",
+  "feedSortOldest": "Oldest posted",
+  "feedSortUpcoming": "Event date (upcoming first)",
+  "feedSortTitle": "Title (A–Z)",
+  "feedTomorrow": "Tomorrow",
   "clearSearch": "Clear search",
   "feedEmptyFiltered": "No posts match your search or filter.",
   "feedEmpty": "Nothing here yet. Join groups from the Groups tab to see their events, or check back for public announcements.",
@@ -141,7 +147,7 @@
   "groupsCreateCaption": "Start a new group",
   "groupsCreateLguOnly": "LGU members only",
   "groupsJoinTile": "Join a code",
-  "groupsJoinCaption": "Use an invite code",
+  "groupsJoinCaption": "Type or scan an invite code",
   "myGroupsHeader": "My Groups ({count})",
   "@myGroupsHeader": {
     "placeholders": { "count": { "type": "int" } }
@@ -574,13 +580,27 @@
   "joinWithCodeTitle": "Join with a code",
   "joinWithCodeSubtitle": "Have an invite code? Use it to join that group.",
   "howJoiningWorksTitle": "How joining works",
-  "howJoiningWorksBody": "Ask whoever created the group for their 6-character code — it's shown right on the group's member page. Entering it here works for private groups too: instead of joining instantly, it sends a request the group's admin approves.",
+  "howJoiningWorksBody": "Ask whoever created the group for their 6-character code or QR — both are shown on the group's member page. Scanning or entering it here works for private groups too: instead of joining instantly, it sends a request the group's admin approves.",
   "groupCodeLabel": "Group code",
   "groupCodeHint": "e.g. QXK2P9",
   "joiningButton": "Joining...",
   "joinGroupButton": "Join group",
   "enterCodeError": "Enter a group code first.",
   "joinGroupError": "Could not join. Check the code and try again.",
+  "scanQrButton": "Scan QR code",
+  "orTypeCodeLabel": "or type the code",
+  "scanQrTitle": "Scan group QR",
+  "scanQrHint": "Point the camera at the group's QR code. It joins as soon as the code is read.",
+  "scanQrFromImage": "Choose a QR image",
+  "qrNotGroupCode": "That QR code isn't a group invite.",
+  "qrNotFoundInImage": "No QR code found in that picture.",
+  "shareQrButton": "Share QR",
+  "groupQrCardInstructions": "Scan in eBongabong Calendar: Groups → Join a code → Scan QR code",
+  "shareGroupQrText": "Join \"{groupName}\" on eBongabong Calendar. Scan the QR code, or enter code {code} under Groups → Join a code.",
+  "@shareGroupQrText": {
+    "placeholders": { "groupName": { "type": "String" }, "code": { "type": "String" } }
+  },
+  "couldNotShareQrError": "Could not share the QR code. Please try again.",
 
   "couldNotLoadMembersError": "Could not load members. Please try again.",
   "promotedToAdminMessage": "{name} is now an admin.",
@@ -627,7 +647,7 @@
   "staffTurnoverHint": "Staff turnover? Hand this group's owner-only privileges to another member.",
   "transferOwnershipButton": "Transfer ownership",
   "invitePeopleTitle": "Invite people",
-  "invitePeopleBody": "There's no user directory to add people from directly — share this code instead. Anyone who enters it {action}.",
+  "invitePeopleBody": "There's no user directory to add people from directly — share this code or its QR instead. Anyone who enters or scans it {action}.",
   "@invitePeopleBody": {
     "placeholders": { "action": { "type": "String" } }
   },
@@ -831,5 +851,15 @@
   "updateWindowsInstallHint": "The app will close, update itself, and open again. Your events and settings stay.",
   "updateDownloadFailed": "The update could not be downloaded. Check your internet connection and try again.",
   "updateRetryButton": "Try again",
-  "updateOpenDownloadPage": "Download in browser"
+  "updateOpenDownloadPage": "Download in browser",
+  "webPushTitle": "Notifications on this device",
+  "webPushOffBody": "Get a notification for new events, reminders and chat messages, even when the app is closed.",
+  "webPushTurnOn": "Turn on",
+  "webPushInstallTitle": "Get notifications on your iPhone",
+  "webPushInstallBody": "Add this app to your Home Screen first: tap the Share button, then Add to Home Screen. Open it from the new icon and turn on notifications there.",
+  "webPushOnBody": "This device gets new events, reminders and chat messages.",
+  "webPushOnSummary": "On for this device",
+  "webPushBlockedBody": "Notifications are blocked for this app. Allow them in your phone's or browser's settings, then open the app again.",
+  "webPushFailed": "Notifications couldn't be turned on. Check your internet connection and try again.",
+  "webPushDismiss": "Not now"
 }

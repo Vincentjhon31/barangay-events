@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'avatar_catalog.dart';
@@ -329,6 +331,11 @@ abstract class AppAuthService {
     required String newPasscode,
   });
 
+  /// Tells the server which app this is (android / windows / web) and its
+  /// version, so the superadmin's portal can show who needs to update.
+  /// Best effort: never throws.
+  Future<void> reportAppVersion();
+
   Future<void> signOut();
   Future<void> dispose();
 }
@@ -651,6 +658,21 @@ class SupabaseAuthService implements AppAuthService {
       'p_current': currentPasscode,
       'p_new': newPasscode,
     });
+  }
+
+  @override
+  Future<void> reportAppVersion() async {
+    if (_client.auth.currentUser == null) return;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      await _client.rpc('record_app_session', params: {
+        'p_platform': kIsWeb ? 'web' : defaultTargetPlatform.name.toLowerCase(),
+        'p_version': info.version,
+        'p_build': int.tryParse(info.buildNumber),
+      });
+    } catch (_) {
+      // Offline, or the server side isn't set up yet: next launch tries again.
+    }
   }
 
   @override
@@ -985,6 +1007,9 @@ class MemoryAuthService implements AppAuthService {
     }
     _kioskPasscode = newPasscode;
   }
+
+  @override
+  Future<void> reportAppVersion() async {}
 
   @override
   Future<void> signOut() async {

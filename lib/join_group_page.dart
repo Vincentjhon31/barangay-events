@@ -6,9 +6,11 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'event_store.dart';
 import 'l10n/app_localizations.dart';
 import 'liquid_glass_components.dart';
+import 'qr_scan_page.dart';
 
-/// Full page for joining a group by its 6-character code — pops with the
-/// [GroupJoinResult], or null if the user backs out.
+/// Full page for joining a group by its 6-character code — typed in, or
+/// read from the group's invite QR — pops with the [GroupJoinResult], or
+/// null if the user backs out.
 class JoinGroupPage extends StatefulWidget {
   const JoinGroupPage({super.key, required this.eventRepository});
 
@@ -26,6 +28,15 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
   void dispose() {
     _codeController.dispose();
     super.dispose();
+  }
+
+  /// Scans a group's invite QR, then joins with the code it holds right
+  /// away — the scan itself is the confirmation.
+  Future<void> _scan() async {
+    final code = await scanGroupQrCode(context);
+    if (code == null || !mounted) return;
+    _codeController.text = code;
+    await _join();
   }
 
   Future<void> _join() async {
@@ -101,6 +112,34 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              FilledButton.tonalIcon(
+                key: const Key('join-group-scan-qr'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                ),
+                onPressed: _joining ? null : () => unawaited(_scan()),
+                icon: const FaIcon(FontAwesomeIcons.qrcode, size: 15),
+                label: Text(l10n.scanQrButton),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        l10n.orTypeCodeLabel,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+              ),
               TextField(
                 controller: _codeController,
                 textCapitalization: TextCapitalization.characters,

@@ -4,17 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'add_event_page.dart' show EventColorSwatch;
 import 'avatar_image.dart';
 import 'event_colors.dart';
 import 'event_store.dart';
+import 'group_qr.dart';
 import 'l10n/app_localizations.dart';
 import 'liquid_glass_components.dart';
 
 /// A group's member roster: search, and — for admins — promote to admin or
-/// remove a member. Also surfaces the invite code, since there's no live
-/// user directory to "add" someone from directly.
+/// remove a member. Also surfaces the invite code and its QR (to show or
+/// share), since there's no live user directory to "add" someone from
+/// directly.
 class GroupMembersPage extends StatefulWidget {
   const GroupMembersPage({
     super.key,
@@ -359,6 +363,39 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.couldNotDeleteGroupError)),
       );
+    }
+  }
+
+  bool _sharingQr = false;
+
+  /// Shares the group's invite card (QR + name + code) as a PNG, with the
+  /// code in the message too for anyone who can't scan.
+  Future<void> _shareQr() async {
+    final l10n = AppLocalizations.of(context)!;
+    final group = widget.group;
+    setState(() => _sharingQr = true);
+    try {
+      final png = await renderGroupQrCard(
+        groupName: group.name,
+        code: group.code,
+        instructions: l10n.groupQrCardInstructions,
+      );
+      final fileName = 'group-qr-${group.code.toLowerCase()}.png';
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(png, mimeType: 'image/png', name: fileName)],
+          fileNameOverrides: [fileName],
+          text: l10n.shareGroupQrText(group.name, group.code),
+          subject: group.name,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.couldNotShareQrError)),
+      );
+    } finally {
+      if (mounted) setState(() => _sharingQr = false);
     }
   }
 
@@ -774,6 +811,42 @@ class _GroupMembersPageState extends State<GroupMembersPage> {
                     icon: const FaIcon(FontAwesomeIcons.copy, size: 15),
                   ),
                 ],
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: Container(
+                  key: const Key('group-invite-qr'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    // Always white: dark modules on a light field is what
+                    // every scanner expects, even in dark mode.
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: QrImageView(
+                    data: groupQrPayload(widget.group.code),
+                    size: 176,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: Colors.white,
+                    eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF1B2733)),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Color(0xFF1B2733),
+                    ),
+                    semanticsLabel: l10n.scanQrTitle,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('group-share-qr'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                ),
+                onPressed: _sharingQr ? null : () => unawaited(_shareQr()),
+                icon: const FaIcon(FontAwesomeIcons.shareNodes, size: 14),
+                label: Text(l10n.shareQrButton),
               ),
             ],
           ),

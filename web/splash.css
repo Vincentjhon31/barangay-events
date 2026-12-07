@@ -1,0 +1,91 @@
+/*
+  The splash of calendar.bongabong.gov.ph (built by web/splash.js): the app
+  icon rises in, rings ripple out, a glint crosses its glass and its sun
+  glows; then the name, tagline and municipality appear. It's the web twin
+  of the app's splash (lib/splash_screen.dart) — same look, colours and
+  timing — so keep the two in step.
+
+  The person's own look, as in the app: .ebs-dark or light, and .ebs-solid
+  (flat) or the Liquid Glass backdrop with its three soft glows.
+
+  Animations start with .ebs-go (once the icon has loaded) and fill
+  "backwards", so each element's plain style is its finished look:
+  .ebs-done (a tap, or reduced motion) shows the finished splash at once.
+*/
+.ebs {
+  --bg-1: #F8FCFF; --bg-2: #F0F6FB; --bg-3: #F7FBF6;
+  --ink: #1A1C20; --ink-2: #44474F; --primary: #2B6CD4; --track: rgba(26, 28, 32, .12);
+  --orb-a: rgba(43, 127, 255, .20); --orb-b: rgba(31, 157, 101, .18); --orb-c: rgba(255, 167, 38, .14);
+  --icon-shadow: rgba(0, 0, 0, .16);
+  position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top) 24px calc(28px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-2) 50%, var(--bg-3));
+  color: var(--ink); font-family: Roboto, "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: opacity .36s ease-in;
+}
+.ebs.ebs-dark {
+  --bg-1: #05070C; --bg-2: #0A0D14; --bg-3: #06080D;
+  --ink: #E3E2E8; --ink-2: #C4C6D0; --primary: #9EC2FF; --track: rgba(227, 226, 232, .12);
+  --orb-a: rgba(43, 127, 255, .28); --orb-b: rgba(31, 157, 101, .22); --orb-c: rgba(255, 167, 38, .14);
+  --icon-shadow: rgba(0, 0, 0, .5);
+}
+.ebs.ebs-solid { background: var(--bg-1); }
+.ebs.ebs-out { opacity: 0; pointer-events: none; }
+
+/* The Liquid Glass backdrop: three blurred glows, placed as in the app. */
+.ebs-orb { position: absolute; border-radius: 50%; filter: blur(64px); pointer-events: none; }
+.ebs-orb.a { width: 220px; height: 220px; top: -60px; right: -30px; background: var(--orb-a); }
+.ebs-orb.b { width: 200px; height: 200px; top: 220px; left: -50px; background: var(--orb-b); }
+.ebs-orb.c { width: 160px; height: 160px; bottom: 160px; right: 0; background: var(--orb-c); }
+.ebs-solid .ebs-orb { display: none; }
+
+.ebs-stage { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 4vh; }
+.ebs-icon { --s: min(124px, 32vmin); position: relative; width: var(--s); height: var(--s); margin-bottom: calc(var(--s) * .26); transition: transform .36s ease-in; }
+.ebs-out .ebs-icon { transform: scale(1.08); }
+.ebs-tile { position: absolute; inset: 0; border-radius: 23%; overflow: hidden; box-shadow: 0 14px 30px var(--icon-shadow); }
+.ebs-tile img { display: block; width: 100%; height: 100%; }
+/* The glint: a skewed band of light crossing the glass. */
+.ebs-tile::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 32%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+  transform: translateX(-190%) skewX(-24deg); opacity: 0;
+}
+/* The warm glow over the icon's sun. */
+.ebs-sun { position: absolute; left: 67.8%; top: 65.5%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%; background: radial-gradient(circle, rgba(242, 182, 50, .75), rgba(242, 182, 50, 0) 70%); opacity: 0; }
+.ebs-ring { position: absolute; inset: 0; border-radius: 23%; border: 2px solid var(--primary); opacity: 0; }
+.ebs-name { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.25; text-align: center; color: var(--ink); }
+.ebs-tag { margin: 4px 0 0; font-size: 14px; line-height: 1.4; text-align: center; color: var(--ink-2); }
+.ebs-bar { position: relative; width: 120px; height: 3px; margin-top: 20px; border-radius: 2px; overflow: hidden; background: var(--track); opacity: 0; transition: opacity .25s; }
+.ebs-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: var(--primary); transform: translateX(-100%); }
+.ebs-wait .ebs-bar { opacity: 1; }
+.ebs-wait .ebs-bar::after { animation: ebs-bar 1.4s ease-in-out infinite; }
+.ebs-foot { position: relative; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.ebs-foot img { width: 26px; height: 26px; flex-shrink: 0; }
+
+/* Before the icon has loaded: nothing yet but the backdrop. */
+.ebs:not(.ebs-go):not(.ebs-done) .ebs-tile,
+.ebs:not(.ebs-go):not(.ebs-done) .ebs-name,
+.ebs:not(.ebs-go):not(.ebs-done) .ebs-tag,
+.ebs:not(.ebs-go):not(.ebs-done) .ebs-foot { opacity: 0; }
+
+.ebs-go .ebs-tile { animation: ebs-in .3s linear backwards, ebs-rise .65s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+.ebs-go .ebs-ring { animation: ebs-ring .7s ease-out .45s; }
+.ebs-go .ebs-ring + .ebs-ring { animation-delay: .59s; }
+.ebs-go .ebs-tile::after { animation: ebs-glint .65s ease-in-out .55s; }
+.ebs-go .ebs-sun { animation: ebs-glow .65s linear .85s; }
+.ebs-go .ebs-name { animation: ebs-up .45s cubic-bezier(.22, 1, .36, 1) .8s backwards; }
+.ebs-go .ebs-tag { animation: ebs-up .45s cubic-bezier(.22, 1, .36, 1) .92s backwards; }
+.ebs-go .ebs-foot { animation: ebs-in .45s ease-out 1.1s backwards; }
+
+.ebs-done *, .ebs-done *::after { animation: none !important; }
+.ebs-done.ebs-wait .ebs-bar::after { animation: ebs-bar 1.4s ease-in-out infinite !important; }
+
+@keyframes ebs-in { from { opacity: 0; } }
+@keyframes ebs-rise { from { transform: translateY(22px) scale(.72); } }
+@keyframes ebs-ring { from { opacity: .45; transform: scale(1); border-width: 3px; } to { opacity: 0; transform: scale(1.42); border-width: 1px; } }
+@keyframes ebs-glint { from { opacity: 1; transform: translateX(-190%) skewX(-24deg); } to { opacity: 1; transform: translateX(500%) skewX(-24deg); } }
+@keyframes ebs-glow { from { opacity: 0; transform: scale(.6); } 50% { opacity: 1; } to { opacity: 0; transform: scale(1); } }
+@keyframes ebs-up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes ebs-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }

@@ -21,6 +21,7 @@
 
 import { initializeApp, cert } from "npm:firebase-admin@^13/app";
 import { getMessaging, type Message } from "npm:firebase-admin@^13/messaging";
+import { webPushConfig } from "../_shared/web_push.ts";
 
 interface SignupNotificationPayload {
   user_id: string;
@@ -71,6 +72,7 @@ function buildMessages(payload: SignupNotificationPayload): Message[] {
         tag: `signup-${payload.user_id}`,
       },
     },
+    webpush: webPushConfig(`signup-${payload.user_id}`),
   }));
 }
 

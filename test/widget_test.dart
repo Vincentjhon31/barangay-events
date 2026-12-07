@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import 'package:eCalendar/main.dart';
-import 'package:eCalendar/attachment_image_viewer.dart';
+import 'package:eCalendar/attachment_gallery.dart';
 import 'package:eCalendar/avatar_catalog.dart';
 import 'package:eCalendar/avatar_picker_page.dart';
 import 'package:eCalendar/camera_capture_page.dart';
@@ -547,8 +547,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('calendar-filter-public')));
     await tester.pumpAndSettle();
+    // .last: on some dates the title is on screen both in today's calendar
+    // cell and on the event's card below it.
     await tester.scrollUntilVisible(
-      find.text('Cleanup Drive'),
+      find.text('Cleanup Drive').last,
       300,
       scrollable: find.byType(Scrollable).first,
     );
@@ -982,15 +984,16 @@ void main() {
     expect(find.textContaining('New events from people you follow'), findsOneWidget);
     // Timeline day-group header, based on the seeded events' createdAt —
     // scrolled past the new search field/filter chips above the timeline.
-    // Exact text, not textContaining('Jun 1'): each card's own "Posted by
+    // The full weekday label, not just 'Jun 1': each card's own "Posted by
     // ... " line also renders a "Jun 1"-shaped relative-time suffix for
-    // anything that old, so a substring match hits multiple widgets.
+    // anything that old. Contains, not exact: past this year the header
+    // adds the year ("Monday, Jun 1, 2026").
     await tester.scrollUntilVisible(
-      find.text('Monday, Jun 1'),
+      find.textContaining('Monday, Jun 1'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Monday, Jun 1'), findsOneWidget);
+    expect(find.textContaining('Monday, Jun 1'), findsOneWidget);
     expect(find.textContaining('Posted by'), findsWidgets);
   });
 
@@ -1039,6 +1042,44 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Health Check-up'), findsOneWidget);
+  });
+
+  testWidgets('feed sort menu reorders the timeline', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      BarangayCalendarApp(
+        authServiceFactory: () async => MemoryAuthService.signedIn(),
+        eventRepositoryFactory: () async => MemoryEventRepository.seeded(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Feed'));
+    await tester.pumpAndSettle();
+
+    double top(String title) => tester.getTopLeft(find.text(title)).dy;
+
+    // Default: newest posted first — the Mayor Staff Meeting (posted Jul 8)
+    // comes before the Jun 1 posts.
+    expect(top('Mayor Staff Meeting'), lessThan(top('Basketball Tournament')));
+
+    await tester.tap(find.byKey(const Key('feed-sort-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Title (A–Z)'));
+    await tester.pumpAndSettle();
+
+    expect(top('Barangay Assembly'), lessThan(top('Basketball Tournament')));
+
+    // Oldest posted puts the Jul 8 post last.
+    await tester.tap(find.byKey(const Key('feed-sort-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oldest posted'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Mayor Staff Meeting'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(top('Fiesta Parade Rehearsal'), lessThan(top('Mayor Staff Meeting')));
   });
 
   testWidgets('feed type filter chips narrow the timeline', (WidgetTester tester) async {
@@ -3204,7 +3245,7 @@ void main() {
       expect(find.text('Attachments'), findsNothing);
     });
 
-    testWidgets('shows an image attachment thumbnail and opens the full-screen viewer',
+    testWidgets('shows image attachments as a collage and opens the swipeable gallery',
         (WidgetTester tester) async {
       final repo = MemoryEventRepository.seeded();
       // A minimal 1x1 transparent PNG — real enough for Image.memory to
@@ -3219,6 +3260,18 @@ void main() {
         pngBytes,
         mimeType: 'image/png',
       );
+      await repo.uploadEventAttachment(
+        'seed-assembly',
+        'agenda.pdf',
+        Uint8List.fromList([1, 2, 3]),
+        mimeType: 'application/pdf',
+      );
+      await repo.uploadEventAttachment(
+        'seed-assembly',
+        'photo2.png',
+        pngBytes,
+        mimeType: 'image/png',
+      );
 
       await tester.pumpWidget(
         BarangayCalendarApp(
@@ -3230,12 +3283,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('photo.png'), findsOneWidget);
+      // Photos go in the collage (no file names on tiles); documents keep
+      // their named row underneath.
+      expect(find.byType(AttachmentCollage), findsOneWidget);
+      expect(find.text('photo.png'), findsNothing);
+      expect(find.text('agenda.pdf'), findsOneWidget);
       final attachmentFinder = find.byKey(const Key('event-attachment-attachment-1'));
       expect(attachmentFinder, findsOneWidget);
-      // A real thumbnail (not just the generic file-type icon) means the
-      // downloaded bytes actually made it into the row.
-      expect(find.descendant(of: attachmentFinder, matching: find.byType(Image)), findsOneWidget);
+      // Real thumbnails (not placeholders) mean the downloaded bytes
+      // actually made it into the collage tiles.
+      expect(find.descendant(of: find.byType(AttachmentCollage), matching: find.byType(Image)), findsNWidgets(2));
 
       await tester.scrollUntilVisible(
         attachmentFinder,
@@ -3251,10 +3308,18 @@ void main() {
       tester.widget<InkWell>(attachmentFinder).onTap!();
       await tester.pumpAndSettle();
 
-      expect(find.byType(AttachmentImageViewer), findsOneWidget);
+      expect(find.byType(AttachmentGalleryViewer), findsOneWidget);
+      // Only the two photos are in the gallery, not the PDF.
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('photo.png'), findsOneWidget);
       // No signed/Storage URL anywhere in the viewer — it renders straight
       // from the bytes already fetched through the authenticated client.
       expect(find.byType(InteractiveViewer), findsOneWidget);
+
+      await tester.drag(find.byType(PageView), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(find.text('photo2.png'), findsOneWidget);
     });
   });
 

@@ -360,6 +360,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedSearchHint => 'Title, location, or who posted it';
 
   @override
+  String get feedSortTooltip => 'Sort';
+
+  @override
+  String get feedSortNewest => 'Newest posted';
+
+  @override
+  String get feedSortOldest => 'Oldest posted';
+
+  @override
+  String get feedSortUpcoming => 'Event date (upcoming first)';
+
+  @override
+  String get feedSortTitle => 'Title (A–Z)';
+
+  @override
+  String get feedTomorrow => 'Tomorrow';
+
+  @override
   String get clearSearch => 'Clear search';
 
   @override
@@ -406,7 +424,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupsJoinTile => 'Join a code';
 
   @override
-  String get groupsJoinCaption => 'Use an invite code';
+  String get groupsJoinCaption => 'Type or scan an invite code';
 
   @override
   String myGroupsHeader(int count) {
@@ -1456,7 +1474,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get howJoiningWorksBody =>
-      'Ask whoever created the group for their 6-character code — it\'s shown right on the group\'s member page. Entering it here works for private groups too: instead of joining instantly, it sends a request the group\'s admin approves.';
+      'Ask whoever created the group for their 6-character code or QR — both are shown on the group\'s member page. Scanning or entering it here works for private groups too: instead of joining instantly, it sends a request the group\'s admin approves.';
 
   @override
   String get groupCodeLabel => 'Group code';
@@ -1475,6 +1493,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get joinGroupError => 'Could not join. Check the code and try again.';
+
+  @override
+  String get scanQrButton => 'Scan QR code';
+
+  @override
+  String get orTypeCodeLabel => 'or type the code';
+
+  @override
+  String get scanQrTitle => 'Scan group QR';
+
+  @override
+  String get scanQrHint =>
+      'Point the camera at the group\'s QR code. It joins as soon as the code is read.';
+
+  @override
+  String get scanQrFromImage => 'Choose a QR image';
+
+  @override
+  String get qrNotGroupCode => 'That QR code isn\'t a group invite.';
+
+  @override
+  String get qrNotFoundInImage => 'No QR code found in that picture.';
+
+  @override
+  String get shareQrButton => 'Share QR';
+
+  @override
+  String get groupQrCardInstructions =>
+      'Scan in eBongabong Calendar: Groups → Join a code → Scan QR code';
+
+  @override
+  String shareGroupQrText(String groupName, String code) {
+    return 'Join \"$groupName\" on eBongabong Calendar. Scan the QR code, or enter code $code under Groups → Join a code.';
+  }
+
+  @override
+  String get couldNotShareQrError =>
+      'Could not share the QR code. Please try again.';
 
   @override
   String get couldNotLoadMembersError =>
@@ -1580,7 +1636,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String invitePeopleBody(String action) {
-    return 'There\'s no user directory to add people from directly — share this code instead. Anyone who enters it $action.';
+    return 'There\'s no user directory to add people from directly — share this code or its QR instead. Anyone who enters or scans it $action.';
   }
 
   @override
@@ -2091,4 +2147,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateOpenDownloadPage => 'Download in browser';
+
+  @override
+  String get webPushTitle => 'Notifications on this device';
+
+  @override
+  String get webPushOffBody =>
+      'Get a notification for new events, reminders and chat messages, even when the app is closed.';
+
+  @override
+  String get webPushTurnOn => 'Turn on';
+
+  @override
+  String get webPushInstallTitle => 'Get notifications on your iPhone';
+
+  @override
+  String get webPushInstallBody =>
+      'Add this app to your Home Screen first: tap the Share button, then Add to Home Screen. Open it from the new icon and turn on notifications there.';
+
+  @override
+  String get webPushOnBody =>
+      'This device gets new events, reminders and chat messages.';
+
+  @override
+  String get webPushOnSummary => 'On for this device';
+
+  @override
+  String get webPushBlockedBody =>
+      'Notifications are blocked for this app. Allow them in your phone\'s or browser\'s settings, then open the app again.';
+
+  @override
+  String get webPushFailed =>
+      'Notifications couldn\'t be turned on. Check your internet connection and try again.';
+
+  @override
+  String get webPushDismiss => 'Not now';
 }

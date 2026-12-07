@@ -33,6 +33,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { initializeApp, cert } from "npm:firebase-admin@^13/app";
 import { getMessaging } from "npm:firebase-admin@^13/messaging";
+import { androidSound, loadSoundSettings } from "../_shared/notification_sounds.ts";
+import { webPushConfig } from "../_shared/web_push.ts";
 
 interface DueReminderRow {
   user_id: string;
@@ -158,6 +160,7 @@ Deno.serve(async (req) => {
 
   const adminClient = createClient(supabaseUrl, serviceRoleKey);
   const messaging = getMessaging(firebaseApp);
+  const reminderSound = androidSound(await loadSoundSettings(), "event");
 
   let totalSent = 0;
   const errors: string[] = [];
@@ -200,11 +203,11 @@ Deno.serve(async (req) => {
             // than one account's topic.
             notification: {
               tag: `reminder-${row.event_id}-${window}`,
-              // The app's own channel and sound (res/raw/in_app_notify.mp3).
-              channelId: "event_updates_v2",
-              sound: "in_app_notify",
+              // The superadmin's event reminder sound, through its own channel.
+              ...reminderSound,
             },
           },
+          webpush: webPushConfig(`reminder-${row.event_id}-${window}`, { ttlMs: ttlMs(row, nowMs) }),
         });
       } catch (sendError) {
         errors.push(`FCM send failed for user ${row.user_id}/event ${row.event_id}: ${sendError}`);

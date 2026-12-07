@@ -148,6 +148,15 @@ Some stray paragraph.
       expect(find.byKey(const Key('whats-new-sheet')), findsOneWidget);
     });
 
+    testWidgets('skipping versions shows every version that was missed', (tester) async {
+      SharedPreferences.setMockInitialValues({'whats_new_seen_version': '1.17.0'});
+      await pumpHost(tester, '1.20.0+32');
+      expect(find.text("What's new in 1.20.0"), findsOneWidget);
+      expect(find.text("What's new in 1.19.0"), findsOneWidget);
+      expect(find.text("What's new in 1.18.0"), findsOneWidget);
+      expect(find.text("What's new in 1.17.0"), findsNothing);
+    });
+
     testWidgets('the first open after updating shows the notes once', (tester) async {
       SharedPreferences.setMockInitialValues({'whats_new_seen_version': '1.16.1'});
       await pumpHost(tester, '1.17.0+29');

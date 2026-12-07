@@ -4558,3 +4558,301 @@ revoke all on function public.get_seasonal_theme() from public;
 grant execute on function public.get_seasonal_theme() to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+
+-- ============================================================================
+-- Which app and version each person uses (November 2026)
+-- ============================================================================
+-- Safe to re-run. Each time the app opens signed in, it reports its
+-- platform (android / windows / web) and version through
+-- record_app_session(). The portal's Users page lists it with
+-- admin_list_app_usage() and compares it with the newest version on the
+-- download page, so the superadmin can see who needs to update and send
+-- them a reminder (Edge Function admin-send-update-reminder).
+-- Timestamps here are real UTC, not the events' wall-clock convention.
+-- Not in backups: the next app launch fills it again.
+create table if not exists public.app_sessions (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  platform text not null check (platform in ('android', 'windows', 'web', 'ios', 'macos', 'linux')),
+  app_version text not null,
+  build_number integer,
+  last_seen_at timestamptz not null default now(),
+  primary key (user_id, platform)
+);
+alter table public.app_sessions enable row level security;
+-- No policies on purpose: only the two functions below touch it.
+revoke all on public.app_sessions from anon, authenticated;
+
+create or replace function public.record_app_session(p_platform text, p_version text, p_build integer default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    return;
+  end if;
+  if p_platform is null or p_platform not in ('android', 'windows', 'web', 'ios', 'macos', 'linux')
+     or p_version is null or p_version !~ '^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$'
+     or (p_build is not null and (p_build < 0 or p_build > 1000000)) then
+    raise exception 'Unknown platform or version';
+  end if;
+  insert into app_sessions (user_id, platform, app_version, build_number, last_seen_at)
+  select auth.uid(), p_platform, p_version, p_build, now()
+  where exists (select 1 from profiles where id = auth.uid())
+  on conflict (user_id, platform) do update
+    set app_version = excluded.app_version, build_number = excluded.build_number, last_seen_at = now();
+end $$;
+revoke all on function public.record_app_session(text, text, integer) from public, anon;
+grant execute on function public.record_app_session(text, text, integer) to authenticated;
+
+-- One row per person per platform. People whose app hasn't reported yet
+-- (versions from before this block) still show up from their sign-in
+-- sessions: the phone and Windows apps sign in as "Dart/...", browsers as
+-- "Mozilla/...". Those rows have no version, and platform 'app' means one
+-- of the installed apps (Android or Windows can't be told apart there).
+create or replace function public.admin_list_app_usage()
+returns table(user_id uuid, platform text, app_version text, build_number integer, last_seen_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'superadmin') then
+    raise exception 'Only a superadmin can see which app people use';
+  end if;
+  return query
+    select s.user_id, s.platform, s.app_version, s.build_number, s.last_seen_at from app_sessions s;
+  begin
+    return query
+      select x.uid, x.kind, null::text, null::integer, max(x.seen)
+      from (
+        select se.user_id as uid,
+               case when se.user_agent like 'Dart/%' then 'app'
+                    when se.user_agent like 'Mozilla/%' then 'web' end as kind,
+               greatest(se.created_at::timestamptz, se.updated_at::timestamptz, se.refreshed_at::timestamptz) as seen
+        from auth.sessions se
+      ) x
+      where x.kind is not null
+        and not exists (
+          select 1 from app_sessions a
+          where a.user_id = x.uid and (a.platform = x.kind or (x.kind = 'app' and a.platform <> 'web'))
+        )
+      group by x.uid, x.kind;
+  exception when undefined_column or undefined_table or insufficient_privilege then
+    -- An auth schema without these columns: show only what the app reported.
+    null;
+  end;
+end $$;
+revoke all on function public.admin_list_app_usage() from public, anon;
+grant execute on function public.admin_list_app_usage() to authenticated;
+
+notify pgrst, 'reload schema';
+
+
+-- ============================================================================
+-- Notification sounds (December 2026). Safe to re-run.
+-- ============================================================================
+-- Each kind of push has its own sound: a newly posted event ('new_event'),
+-- event reminders/updates/cancellations ('event'), and event chat messages
+-- ('chat'). The superadmin picks them in the portal (System -> Notification
+-- sounds), from the sounds built into the app or from an upload. The choice
+-- is one app_settings row:
+--   { "new_event": "in_app_notify", "event": "snd_event_double_chime",
+--     "chat": "snd_chat_bubble" }
+-- A value is a built-in sound's name (lib/notification_sounds.dart) or
+-- "custom:<file>.wav", a file in the public notification-sounds bucket. The
+-- portal trims and levels every upload into a short WAV before saving it.
+-- No row = the defaults above. Everyone (the app, guests included, and the
+-- push functions) reads it through get_notification_sounds.
+create or replace function public.get_notification_sounds()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select value from public.app_settings where key = 'notification_sounds';
+$$;
+
+revoke all on function public.get_notification_sounds() from public;
+grant execute on function public.get_notification_sounds() to anon, authenticated, service_role;
+
+-- Uploaded sounds. Public, so the app can download one without signing in
+-- and Android can play it; only the superadmin can add or remove files.
+-- 512 KB is far more than a 2-second mono WAV needs.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('notification-sounds', 'notification-sounds', true, 524288, array['audio/wav', 'audio/x-wav', 'audio/wave'])
+  on conflict (id) do update
+    set public = true,
+        file_size_limit = excluded.file_size_limit,
+        allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "superadmin uploads notification sounds" on storage.objects;
+create policy "superadmin uploads notification sounds" on storage.objects for insert
+  with check (
+    bucket_id = 'notification-sounds'
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'superadmin')
+  );
+drop policy if exists "superadmin deletes notification sounds" on storage.objects;
+create policy "superadmin deletes notification sounds" on storage.objects for delete
+  using (
+    bucket_id = 'notification-sounds'
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'superadmin')
+  );
+-- The portal lists the bucket to offer earlier uploads again.
+drop policy if exists "superadmin lists notification sounds" on storage.objects;
+create policy "superadmin lists notification sounds" on storage.objects for select
+  using (
+    bucket_id = 'notification-sounds'
+    and exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'superadmin')
+  );
+
+-- ---------------------------------------------------------------------------
+-- Web push (the web app, and the app added to an iPhone's Home Screen).
+-- A browser can't join FCM topics by itself the way the Android app does,
+-- so the web-push-register function joins them for it (public-events,
+-- user-<uid>, group-<id> per membership) and keeps here which topics each
+-- browser token is in, to drop the ones it no longer belongs to (a group
+-- left, another account signed in on the same browser). Only that function
+-- (service role) reads or writes it: no policies, so nobody else can.
+create table if not exists public.web_push_tokens (
+  token text primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  topics text[] not null default '{}',
+  user_agent text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.web_push_tokens enable row level security;
+create index if not exists web_push_tokens_user_id_idx on public.web_push_tokens (user_id);
+revoke all on public.web_push_tokens from anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+
+-- ============================================================================
+-- Analytics page (December 2026). Safe to re-run.
+-- ============================================================================
+-- Counts for the portal's Analytics page that it can't work out from the
+-- lists it already loads: chat messages, attached files, new personal
+-- events (only how many: never which, or whose), reminders sent and group
+-- joins, per Philippine date. Also the most discussed events, the groups
+-- that gained the most members, and the largest groups. (No event joins:
+-- event_participants was dropped with the old join-an-event feature.)
+-- p_from .. p_to (p_to not included) is the period shown; the daily counts
+-- start earlier, at p_lo, so the page can compare with the period before.
+create or replace function public.admin_analytics(p_lo date, p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  -- Real timestamps (created_at, joined_at, sent_at) are compared in
+  -- Philippine time...
+  v_lo timestamptz := p_lo::timestamp at time zone 'Asia/Manila';
+  v_from timestamptz := p_from::timestamp at time zone 'Asia/Manila';
+  v_to timestamptz := p_to::timestamp at time zone 'Asia/Manila';
+  -- ...while event times are Philippine wall-clock labeled UTC.
+  v_ev_from timestamptz := p_from::timestamp at time zone 'UTC';
+  v_ev_to timestamptz := p_to::timestamp at time zone 'UTC';
+begin
+  if not exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'superadmin') then
+    raise exception 'Only a superadmin can view analytics';
+  end if;
+  if p_lo is null or p_from is null or p_to is null
+     or p_lo > p_from or p_from >= p_to or p_to - p_lo > 800 then
+    raise exception 'Choose a period of up to two years';
+  end if;
+  return jsonb_build_object(
+    'daily', (
+      select coalesce(jsonb_agg(jsonb_build_object('d', x.day, 'k', x.k, 'n', x.n) order by x.day, x.k), '[]'::jsonb)
+      from (
+        select s.day, s.k, count(*)::int as n
+        from (
+          select (c.created_at at time zone 'Asia/Manila')::date as day, 'chat' as k
+            from event_comments c where c.created_at >= v_lo and c.created_at < v_to
+          union all
+          select (a.created_at at time zone 'Asia/Manila')::date, 'files'
+            from event_attachments a where a.created_at >= v_lo and a.created_at < v_to
+          union all
+          select (e.created_at at time zone 'Asia/Manila')::date, 'personal'
+            from barangay_events e where e.event_type = 'personal' and e.created_at >= v_lo and e.created_at < v_to
+          union all
+          select (r.sent_at at time zone 'Asia/Manila')::date, 'reminders'
+            from event_reminders_sent r where r.sent_at >= v_lo and r.sent_at < v_to
+          union all
+          select (m.joined_at at time zone 'Asia/Manila')::date, 'group_joins'
+            from group_members m where m.joined_at >= v_lo and m.joined_at < v_to
+        ) s
+        group by s.day, s.k
+      ) x
+    ),
+    'top_discussed', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.n desc, t.start_time desc), '[]'::jsonb)
+      from (
+        select e.id, e.title, e.start_time, e.event_type, count(*)::int as n,
+               count(distinct c.user_id)::int as people
+        from event_comments c join barangay_events e on e.id = c.event_id
+        where c.created_at >= v_from and c.created_at < v_to and e.event_type <> 'personal'
+          and c.deleted_at is null
+        group by e.id, e.title, e.start_time, e.event_type
+        order by n desc, e.start_time desc
+        limit 20
+      ) t
+    ),
+    'top_group_joins', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.n desc, t.name), '[]'::jsonb)
+      from (
+        select g.id, g.name, count(*)::int as n
+        from group_members m join groups g on g.id = m.group_id
+        where m.joined_at >= v_from and m.joined_at < v_to
+        group by g.id, g.name
+        order by n desc, g.name
+        limit 20
+      ) t
+    ),
+    'top_groups', (
+      select coalesce(jsonb_agg(to_jsonb(t) order by t.members desc, t.name), '[]'::jsonb)
+      from (
+        select g.id, g.name,
+               (select count(*) from group_members m where m.group_id = g.id)::int as members,
+               (select count(*) from barangay_events e
+                 where e.group_id = g.id and e.start_time >= v_ev_from and e.start_time < v_ev_to)::int as events
+        from groups g
+        order by members desc, g.name
+        limit 20
+      ) t
+    ),
+    'totals', jsonb_build_object(
+      'groups', (select count(*) from groups),
+      'people_in_groups', (select count(distinct m.user_id) from group_members m),
+      'files', (select count(*) from event_attachments),
+      'file_bytes', (select coalesce(sum(a.size_bytes), 0) from event_attachments a),
+      'chat', (select count(*) from event_comments),
+      'personal_events', (select count(*) from barangay_events where event_type = 'personal')
+    )
+  );
+end $$;
+revoke all on function public.admin_analytics(date, date, date) from public, anon;
+grant execute on function public.admin_analytics(date, date, date) to authenticated;
+
+-- One event's whole chat, oldest first, for the Analytics page's "Most
+-- discussed events". Superadmin only, and never a personal event's chat.
+-- Removed messages come back with an empty body, as the app shows them.
+create or replace function public.admin_event_chat(p_event_id text)
+returns table(
+  id uuid, user_id uuid, body text, author_name text, author_avatar_url text,
+  author_role text, created_at timestamptz, edited_at timestamptz, deleted_at timestamptz
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles p where p.id = auth.uid() and p.role = 'superadmin') then
+    raise exception 'Only a superadmin can read chats from the portal';
+  end if;
+  if not exists (select 1 from barangay_events e where e.id = p_event_id and e.event_type <> 'personal') then
+    raise exception 'Event not found';
+  end if;
+  return query
+    select c.id, c.user_id, c.body, c.author_name, c.author_avatar_url, c.author_role,
+           c.created_at, c.edited_at, c.deleted_at
+    from event_comments c
+    where c.event_id = p_event_id
+    order by c.created_at, c.id
+    limit 2000;
+end $$;
+revoke all on function public.admin_event_chat(text) from public, anon;
+grant execute on function public.admin_event_chat(text) to authenticated;
+
+notify pgrst, 'reload schema';

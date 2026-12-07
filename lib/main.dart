@@ -20,7 +20,7 @@ import 'add_event_page.dart';
 import 'app_update_service.dart';
 import 'app_update_service_factory.dart';
 import 'update_download_dialog.dart';
-import 'attachment_image_viewer.dart';
+import 'attachment_gallery.dart';
 import 'auth_service.dart';
 import 'avatar_image.dart';
 import 'chats_page.dart';
@@ -32,6 +32,7 @@ import 'event_chat_page.dart';
 import 'event_colors.dart';
 import 'event_conflicts.dart';
 import 'event_store.dart';
+import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'liquid_glass_components.dart';
 import 'offline_cache.dart';
@@ -41,8 +42,11 @@ import 'profile_pages.dart';
 import 'push_notifications.dart';
 import 'reset_password_page.dart';
 import 'responsive_scale.dart';
+import 'notification_sounds.dart';
 import 'seasonal_theme.dart';
+import 'splash_screen.dart';
 import 'theme_controller.dart';
+import 'web_push.dart';
 import 'whats_new.dart';
 
 bool get _isWindowManagerSupported => !kIsWeb && Platform.isWindows;
@@ -52,6 +56,26 @@ Future<void> main() async {
   if (_isWindowManagerSupported) {
     await windowManager.ensureInitialized();
   }
+  // Only saved settings (no network), so it's quick: the splash needs them
+  // to show in the person's own theme, style and season.
+  final themeController = await ThemeController.load();
+  // The splash (lib/splash_screen.dart) plays while the start-up work below
+  // runs, instead of a blank screen. The web build has its own splash in
+  // HTML (web/splash.js), which shows before Flutter has even loaded and
+  // leaves at Flutter's first frame — so there the app is built first and
+  // that first frame is the real app, not an empty placeholder.
+  if (kIsWeb) {
+    runApp(await _bootstrap(themeController));
+  } else {
+    runApp(SplashGate(
+      themeController: themeController,
+      buildTheme: _buildTheme,
+      bootstrap: () => _bootstrap(themeController),
+    ));
+  }
+}
+
+Future<Widget> _bootstrap(ThemeController themeController) async {
   await Supabase.initialize(
     url: 'https://xuxnoydakqembrytdbyz.supabase.co',
     anonKey: 'sb_publishable_XnqlZ-m2efmbasNuZ7fyVg_74qTnghA',
@@ -59,21 +83,34 @@ Future<void> main() async {
 
   var firebaseReady = false;
   try {
-    await Firebase.initializeApp();
+    // Android reads google-services.json; the web build passes its
+    // settings from lib/firebase_options.dart. On the web this also loads
+    // Firebase's scripts from Google's CDN, so a start without internet
+    // (the app works from its saved copy) gives up rather than wait.
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)
+        .timeout(const Duration(seconds: 10));
     firebaseReady = true;
   } catch (_) {
-    // No Firebase config for this platform (only Android has a
-    // google-services.json — see README's Push Notifications setup) — the
-    // app still works, it just won't be able to send/show pushes. Only
-    // Android is targeted for pushes right now: web/Windows/macOS/Linux
-    // builds are dev-only conveniences, not something this app ships.
+    // No Firebase config for this platform (Windows has none) — the app
+    // still works, it just won't get pushes.
   }
 
-  final themeController = await ThemeController.load();
   themeController.seasonConfigFetcher = () => Supabase.instance.client.rpc('get_seasonal_theme');
   unawaited(themeController.refreshSeasonConfig());
   final PushNotificationService pushService =
-      firebaseReady ? FirebasePushNotificationService() : const NoopPushNotificationService();
+      !firebaseReady
+          ? const NoopPushNotificationService()
+          // Web (and the app added to an iPhone's Home Screen): pushes go
+          // through web/firebase-messaging-sw.js; see lib/web_push.dart.
+          : kIsWeb
+          ? WebPushNotificationService()
+          : FirebasePushNotificationService(
+              // The superadmin's notification sounds (portal: System ->
+              // Notification sounds); see lib/notification_sounds.dart.
+              soundManager: NotificationSoundManager(
+                fetchSettings: () => Supabase.instance.client.rpc('get_notification_sounds'),
+              ),
+            );
 
   // DateFormat throws if a locale's symbol/day-name data hasn't been loaded
   // yet — load both supported locales upfront rather than only whichever
@@ -81,18 +118,16 @@ Future<void> main() async {
   await initializeDateFormatting('en');
   await initializeDateFormatting('fil');
 
-  runApp(
-    BarangayCalendarApp(
-      themeController: themeController,
-      // Resolves to the download-page checker on io platforms and to null on
-      // web, where there's no app binary to update (and no dart:io to check
-      // with). Every updateService call site is already null-safe.
-      updateService: createDefaultUpdateService(),
-      // One instance for the whole process (every sign-in reuses it) — see
-      // FirebasePushNotificationService for why a fresh one per sign-in
-      // stacked duplicate notifications.
-      pushNotificationServiceFactory: () async => pushService,
-    ),
+  return BarangayCalendarApp(
+    themeController: themeController,
+    // Resolves to the download-page checker on io platforms and to null on
+    // web, where there's no app binary to update (and no dart:io to check
+    // with). Every updateService call site is already null-safe.
+    updateService: createDefaultUpdateService(),
+    // One instance for the whole process (every sign-in reuses it) — see
+    // FirebasePushNotificationService for why a fresh one per sign-in
+    // stacked duplicate notifications.
+    pushNotificationServiceFactory: () async => pushService,
   );
 }
 
@@ -325,6 +360,7 @@ class _AuthenticatedShellState extends State<AuthenticatedShell> {
     }));
 
     widget.themeController.attachAuthService(widget.authService);
+    unawaited(widget.authService.reportAppVersion());
     unawaited(widget.authService.fetchPreferences().then((prefs) {
       if (prefs == null || !mounted) return;
       unawaited(widget.themeController.applyRemote(
@@ -1116,6 +1152,10 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
   static const int _feedPageSize = 15;
   int _feedPage = 0;
 
+  // How the Feed is ordered; remembered on this device.
+  static const String _feedSortKey = 'feed_sort';
+  _FeedSort _feedSort = _FeedSort.newest;
+
   List<BarangayEvent> _events = const [];
   bool _eventsLoaded = false;
   late StreamSubscription<List<BarangayEvent>> _eventSubscription;
@@ -1522,6 +1562,8 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
     setState(() {
       _feedLastSeenMillis = prefs.getInt(_feedLastSeenKey) ?? 0;
       _feedNewThreshold = _feedLastSeenMillis;
+      _feedSort = _FeedSort.values.asNameMap()[prefs.getString(_feedSortKey)] ??
+          _FeedSort.newest;
     });
   }
 
@@ -2079,10 +2121,12 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
               children: [
                 if (_availableUpdate != null)
                   _buildUpdateBanner(_availableUpdate!),
+                if (widget.pushNotificationService case final WebPushNotificationService webPush)
+                  WebPushCard(service: webPush, compact: true),
                 _buildOfflineBar(),
                 _buildNewEventNoticeSlot(),
                 Expanded(
-                  child: IndexedStack(
+                  child: AnimatedTabStack(
                     index: _selectedTab,
                     children: [
                       _buildCalendarTab(),
@@ -3290,8 +3334,87 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
       ].join(' ').toLowerCase();
       return haystack.contains(query);
     }).toList();
-    events.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return _oneCardPerSeries(events);
+    return _oneCardPerSeries(events)..sort(_compareFeedEvents);
+  }
+
+  int _compareFeedEvents(BarangayEvent a, BarangayEvent b) {
+    switch (_feedSort) {
+      case _FeedSort.newest:
+        return b.createdAt.compareTo(a.createdAt);
+      case _FeedSort.oldest:
+        return a.createdAt.compareTo(b.createdAt);
+      case _FeedSort.upcoming:
+        // Events that haven't ended, soonest first; then past events,
+        // most recent first.
+        final now = DateTime.now();
+        final aDone = a.endTime.isBefore(now);
+        final bDone = b.endTime.isBefore(now);
+        if (aDone != bDone) return aDone ? 1 : -1;
+        return aDone
+            ? b.startTime.compareTo(a.startTime)
+            : a.startTime.compareTo(b.startTime);
+      case _FeedSort.title:
+        final byTitle =
+            a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        return byTitle != 0 ? byTitle : a.startTime.compareTo(b.startTime);
+    }
+  }
+
+  void _setFeedSort(_FeedSort sort) {
+    if (sort == _feedSort) return;
+    setState(() {
+      _feedSort = sort;
+      _feedPage = 0;
+    });
+    unawaited(SharedPreferences.getInstance()
+        .then((prefs) => prefs.setString(_feedSortKey, sort.name)));
+  }
+
+  String _feedSortLabel(AppLocalizations l10n, _FeedSort sort) => switch (sort) {
+        _FeedSort.newest => l10n.feedSortNewest,
+        _FeedSort.oldest => l10n.feedSortOldest,
+        _FeedSort.upcoming => l10n.feedSortUpcoming,
+        _FeedSort.title => l10n.feedSortTitle,
+      };
+
+  /// The Feed's sort menu, beside the search field. Tinted while a sort
+  /// other than the default (newest posted) is on.
+  Widget _buildFeedSortButton() {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final active = _feedSort != _FeedSort.newest;
+    final color = active ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    return PopupMenuButton<_FeedSort>(
+      key: const Key('feed-sort-button'),
+      tooltip: '${l10n.feedSortTooltip}: ${_feedSortLabel(l10n, _feedSort)}',
+      initialValue: _feedSort,
+      onSelected: _setFeedSort,
+      itemBuilder: (context) => [
+        for (final sort in _FeedSort.values)
+          PopupMenuItem(
+            key: Key('feed-sort-${sort.name}'),
+            value: sort,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: sort == _feedSort
+                      ? FaIcon(FontAwesomeIcons.check,
+                          size: 14, color: colorScheme.primary)
+                      : null,
+                ),
+                Flexible(child: Text(_feedSortLabel(l10n, sort))),
+              ],
+            ),
+          ),
+      ],
+      child: GlassPanel(
+        borderRadius: 16,
+        tint: active ? colorScheme.primary : null,
+        padding: const EdgeInsets.all(18),
+        child: FaIcon(FontAwesomeIcons.arrowDownWideShort, size: 18, color: color),
+      ),
+    );
   }
 
   /// Every date of [event]'s series, earliest first — just [event] for an
@@ -3332,14 +3455,26 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
   /// *posted* (`createdAt`) — the feed stays sorted newest-posted-first,
   /// like a social feed, just with clearer day breaks.
   String _feedDayLabel(DateTime time) {
+    final l10n = AppLocalizations.of(context)!;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final date = DateTime(time.year, time.month, time.day);
     final diff = today.difference(date).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
-    return DateFormat('EEEE, MMM d').format(time);
+    if (diff == 0) return l10n.eventChatToday;
+    if (diff == 1) return l10n.eventChatYesterday;
+    if (diff == -1) return l10n.feedTomorrow;
+    return DateFormat(time.year == now.year ? 'EEEE, MMM d' : 'EEEE, MMM d, y')
+        .format(time);
   }
+
+  /// The day header an entry falls under for the current sort: the day it
+  /// was posted, or (sorted by event date) the day it happens. Null when
+  /// sorted by title — that order has no day breaks.
+  String? _feedGroupLabel(BarangayEvent event) => switch (_feedSort) {
+        _FeedSort.newest || _FeedSort.oldest => _feedDayLabel(event.createdAt),
+        _FeedSort.upcoming => _feedDayLabel(event.startTime),
+        _FeedSort.title => null,
+      };
 
   Widget _buildFeedTab() {
     final l10n = AppLocalizations.of(context)!;
@@ -3372,32 +3507,40 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
             ],
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _feedSearchController,
-            onChanged: (value) => setState(() {
-              _feedSearchQuery = value;
-              _feedPage = 0;
-            }),
-            decoration: InputDecoration(
-              labelText: l10n.feedSearchLabel,
-              hintText: l10n.feedSearchHint,
-              prefixIcon:
-                  glassFieldIcon(FontAwesomeIcons.magnifyingGlass, size: 14),
-              prefixIconConstraints: glassFieldIconConstraints,
-              suffixIcon: _feedSearchQuery.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: l10n.clearSearch,
-                      icon: const FaIcon(FontAwesomeIcons.xmark, size: 14),
-                      onPressed: () {
-                        _feedSearchController.clear();
-                        setState(() {
-                          _feedSearchQuery = '';
-                          _feedPage = 0;
-                        });
-                      },
-                    ),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _feedSearchController,
+                  onChanged: (value) => setState(() {
+                    _feedSearchQuery = value;
+                    _feedPage = 0;
+                  }),
+                  decoration: InputDecoration(
+                    labelText: l10n.feedSearchLabel,
+                    hintText: l10n.feedSearchHint,
+                    prefixIcon:
+                        glassFieldIcon(FontAwesomeIcons.magnifyingGlass, size: 14),
+                    prefixIconConstraints: glassFieldIconConstraints,
+                    suffixIcon: _feedSearchQuery.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: l10n.clearSearch,
+                            icon: const FaIcon(FontAwesomeIcons.xmark, size: 14),
+                            onPressed: () {
+                              _feedSearchController.clear();
+                              setState(() {
+                                _feedSearchQuery = '';
+                                _feedPage = 0;
+                              });
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              _buildFeedSortButton(),
+            ],
           ),
           const SizedBox(height: 12),
           _buildTypeFilterChips(_feedTypeFilters, keyPrefix: 'feed'),
@@ -3550,8 +3693,8 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
 
     for (var i = 0; i < events.length; i++) {
       final event = events[i];
-      final label = _feedDayLabel(event.createdAt);
-      if (label != currentLabel) {
+      final label = _feedGroupLabel(event);
+      if (label != null && label != currentLabel) {
         currentLabel = label;
         widgets.add(Padding(
           padding: EdgeInsets.only(top: widgets.isEmpty ? 0 : 20, bottom: 10),
@@ -3566,9 +3709,9 @@ class _CalendarScreenState extends State<CalendarScreen> with WidgetsBindingObse
         ));
       }
       final isFirstInGroup =
-          i == 0 || _feedDayLabel(events[i - 1].createdAt) != label;
+          i == 0 || _feedGroupLabel(events[i - 1]) != label;
       final isLastInGroup = i == events.length - 1 ||
-          _feedDayLabel(events[i + 1].createdAt) != label;
+          _feedGroupLabel(events[i + 1]) != label;
       widgets.add(_buildTimelineEntry(event,
           isFirst: isFirstInGroup, isLast: isLastInGroup));
     }
@@ -5618,34 +5761,33 @@ class _EventAttachmentsSectionState extends State<_EventAttachmentsSection> {
     }
   }
 
-  Future<void> _open(EventAttachment attachment) async {
+  /// Opens the swipeable full-screen gallery at [index] of [images],
+  /// reusing any thumbnail bytes already downloaded.
+  void _openGallery(List<EventAttachment> images, int index) {
+    unawaited(Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AttachmentGalleryViewer(
+          fileNames: [for (final a in images) a.fileName],
+          initialIndex: index,
+          initialBytes: {
+            for (var i = 0; i < images.length; i++)
+              if (_imageBytes[images[i].id] != null) i: _imageBytes[images[i].id]!,
+          },
+          loadBytes: (i) async {
+            final bytes = await widget.repository.downloadEventAttachmentBytes(images[i]);
+            _imageBytes[images[i].id] = bytes;
+            return bytes;
+          },
+        ),
+      ),
+    ));
+  }
+
+  /// Non-image: no in-app viewer for arbitrary documents, so this hands
+  /// off to whatever the OS/browser opens PDFs/Office files with — via a
+  /// short-lived signed URL, not a public one.
+  Future<void> _openFile(EventAttachment attachment) async {
     final l10n = AppLocalizations.of(context)!;
-
-    if (attachment.isImage) {
-      setState(() => _openingId = attachment.id);
-      try {
-        final bytes =
-            _imageBytes[attachment.id] ?? await widget.repository.downloadEventAttachmentBytes(attachment);
-        _imageBytes[attachment.id] = bytes;
-        if (!mounted) return;
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => AttachmentImageViewer(bytes: bytes, fileName: attachment.fileName),
-          ),
-        );
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.attachmentOpenError)));
-        }
-      } finally {
-        if (mounted) setState(() => _openingId = null);
-      }
-      return;
-    }
-
-    // Non-image: no in-app viewer for arbitrary documents, so this still
-    // hands off to whatever the OS/browser opens PDFs/Office files with —
-    // via a short-lived signed URL, not a public one.
     setState(() => _openingId = attachment.id);
     try {
       final url = await widget.repository.getAttachmentDownloadUrl(attachment);
@@ -5662,25 +5804,47 @@ class _EventAttachmentsSectionState extends State<_EventAttachmentsSection> {
     }
   }
 
-  /// A real thumbnail once [_imageBytes] has this attachment (see
-  /// [_loadThumbnail]) — the same generic file-type badge as before for
-  /// everything else, including an image whose thumbnail hasn't loaded
-  /// yet.
-  Widget _buildAttachmentLeading(EventAttachment attachment) {
+  /// One collage tile: the photo once its bytes arrive, a soft placeholder
+  /// until then, and a dark "+N" scrim when more photos hide behind it.
+  Widget _buildPhotoTile(List<EventAttachment> images, int index, int overflow) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final attachment = images[index];
     final bytes = _imageBytes[attachment.id];
-    if (attachment.isImage && bytes != null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(9),
-        child: Image.memory(bytes, width: 34, height: 34, fit: BoxFit.cover),
-      );
-    }
-    return IconBadge(
-      icon: attachment.isImage
-          ? FontAwesomeIcons.image
-          : widget.iconFor(attachment.mimeType ?? 'application/octet-stream'),
-      tint: widget.tint,
-      size: 34,
-      iconSize: 14,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (bytes != null)
+          Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true)
+        else
+          ColoredBox(
+            color: colorScheme.surfaceContainerHighest,
+            child: Center(
+              child: FaIcon(
+                FontAwesomeIcons.image,
+                size: 22,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
+        if (overflow > 0)
+          ColoredBox(
+            color: Colors.black54,
+            child: Center(
+              child: Text(
+                '+$overflow',
+                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            key: Key('event-attachment-${attachment.id}'),
+            onTap: () => _openGallery(images, index),
+            child: Semantics(label: attachment.fileName, image: true),
+          ),
+        ),
+      ],
     );
   }
 
@@ -5690,6 +5854,8 @@ class _EventAttachmentsSectionState extends State<_EventAttachmentsSection> {
     final colorScheme = Theme.of(context).colorScheme;
     final attachments = _attachments;
     if (attachments == null || attachments.isEmpty) return const SizedBox.shrink();
+    final images = [for (final a in attachments) if (a.isImage) a];
+    final files = [for (final a in attachments) if (!a.isImage) a];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -5701,57 +5867,67 @@ class _EventAttachmentsSectionState extends State<_EventAttachmentsSection> {
               ),
         ),
         const SizedBox(height: 8),
-        GlassPanel(
-          borderRadius: 16,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Column(
-            children: [
-              for (final attachment in attachments) ...[
-                InkWell(
-                  key: Key('event-attachment-${attachment.id}'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: _openingId == null ? () => unawaited(_open(attachment)) : null,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    child: Row(
-                      children: [
-                        _buildAttachmentLeading(attachment),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            attachment.fileName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(fontWeight: FontWeight.w500),
+        if (images.isNotEmpty)
+          AttachmentCollage(
+            count: images.length,
+            tileBuilder: (context, i, overflow) => _buildPhotoTile(images, i, overflow),
+          ),
+        if (images.isNotEmpty && files.isNotEmpty) const SizedBox(height: 8),
+        if (files.isNotEmpty)
+          GlassPanel(
+            borderRadius: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Column(
+              children: [
+                for (final attachment in files) ...[
+                  InkWell(
+                    key: Key('event-attachment-${attachment.id}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: _openingId == null ? () => unawaited(_openFile(attachment)) : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      child: Row(
+                        children: [
+                          IconBadge(
+                            icon: widget.iconFor(attachment.mimeType ?? 'application/octet-stream'),
+                            tint: widget.tint,
+                            size: 34,
+                            iconSize: 14,
                           ),
-                        ),
-                        if (_openingId == attachment.id)
-                          const SizedBox(
-                            height: 16,
-                            width: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        else
-                          FaIcon(
-                            attachment.isImage
-                                ? FontAwesomeIcons.magnifyingGlassPlus
-                                : FontAwesomeIcons.arrowUpRightFromSquare,
-                            size: 13,
-                            color: widget.tint,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              attachment.fileName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w500),
+                            ),
                           ),
-                      ],
+                          if (_openingId == attachment.id)
+                            const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          else
+                            FaIcon(
+                              FontAwesomeIcons.arrowUpRightFromSquare,
+                              size: 13,
+                              color: widget.tint,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (attachment != attachments.last)
-                  Divider(height: 1, color: colorScheme.onSurface.withValues(alpha: 0.08)),
+                  if (attachment != files.last)
+                    Divider(height: 1, color: colorScheme.onSurface.withValues(alpha: 0.08)),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
         const SizedBox(height: 16),
       ],
     );
@@ -5811,3 +5987,6 @@ class _GroupInfoSectionState extends State<_GroupInfoSection> {
     );
   }
 }
+
+/// The Feed's sort orders (see `_compareFeedEvents`).
+enum _FeedSort { newest, oldest, upcoming, title }

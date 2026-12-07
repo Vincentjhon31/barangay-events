@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the in-app update downloads (lib/app_update_service_io.dart) are
-     shared, and only with Android's package installer. -->
+<!-- What the app's FileProvider (UpdateFileProvider) may share:
+     * in-app update downloads (lib/app_update_service_io.dart), only with
+       Android's package installer;
+     * notification sounds the superadmin uploaded (lib/notification_sounds.dart),
+       only with Android's notification system, to play them. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <files-path name="notification_sounds" path="notification_sounds/" />
 </paths>

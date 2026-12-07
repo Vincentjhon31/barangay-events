@@ -368,6 +368,24 @@ class AppLocalizationsFil extends AppLocalizations {
   String get feedSearchHint => 'Pamagat, lokasyon, o sino ang nag-post';
 
   @override
+  String get feedSortTooltip => 'Ayusin';
+
+  @override
+  String get feedSortNewest => 'Pinakabagong post';
+
+  @override
+  String get feedSortOldest => 'Pinakalumang post';
+
+  @override
+  String get feedSortUpcoming => 'Petsa ng kaganapan (paparating muna)';
+
+  @override
+  String get feedSortTitle => 'Pamagat (A–Z)';
+
+  @override
+  String get feedTomorrow => 'Bukas';
+
+  @override
   String get clearSearch => 'I-clear ang paghahanap';
 
   @override
@@ -415,7 +433,7 @@ class AppLocalizationsFil extends AppLocalizations {
   String get groupsJoinTile => 'Sumali gamit ang code';
 
   @override
-  String get groupsJoinCaption => 'Gumamit ng invite code';
+  String get groupsJoinCaption => 'I-type o i-scan ang invite code';
 
   @override
   String myGroupsHeader(int count) {
@@ -1475,7 +1493,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get howJoiningWorksBody =>
-      'Tanungin ang gumawa ng grupo para sa kanilang 6-karakter na code — makikita ito sa page ng miyembro ng grupo. Ang paglalagay nito dito ay gumagana rin para sa mga pribadong grupo: sa halip na agad sumali, magpapadala ito ng hiling na aaprubahan ng admin ng grupo.';
+      'Tanungin ang gumawa ng grupo para sa kanilang 6-karakter na code o QR — parehong makikita sa page ng miyembro ng grupo. Ang pag-scan o paglalagay nito dito ay gumagana rin para sa mga pribadong grupo: sa halip na agad sumali, magpapadala ito ng hiling na aaprubahan ng admin ng grupo.';
 
   @override
   String get groupCodeLabel => 'Code ng grupo';
@@ -1495,6 +1513,44 @@ class AppLocalizationsFil extends AppLocalizations {
   @override
   String get joinGroupError =>
       'Hindi makasali. Tingnan ang code at subukan ulit.';
+
+  @override
+  String get scanQrButton => 'I-scan ang QR code';
+
+  @override
+  String get orTypeCodeLabel => 'o i-type ang code';
+
+  @override
+  String get scanQrTitle => 'I-scan ang QR ng grupo';
+
+  @override
+  String get scanQrHint =>
+      'Itutok ang camera sa QR code ng grupo. Sasali agad kapag nabasa na ang code.';
+
+  @override
+  String get scanQrFromImage => 'Pumili ng larawan ng QR';
+
+  @override
+  String get qrNotGroupCode => 'Hindi imbitasyon sa grupo ang QR code na iyan.';
+
+  @override
+  String get qrNotFoundInImage => 'Walang nakitang QR code sa larawang iyan.';
+
+  @override
+  String get shareQrButton => 'Ibahagi ang QR';
+
+  @override
+  String get groupQrCardInstructions =>
+      'I-scan sa eBongabong Calendar: Mga Grupo → Sumali gamit ang code → I-scan ang QR code';
+
+  @override
+  String shareGroupQrText(String groupName, String code) {
+    return 'Sumali sa \"$groupName\" sa eBongabong Calendar. I-scan ang QR code, o ilagay ang code na $code sa Mga Grupo → Sumali gamit ang code.';
+  }
+
+  @override
+  String get couldNotShareQrError =>
+      'Hindi maibahagi ang QR code. Subukan ulit.';
 
   @override
   String get couldNotLoadMembersError =>
@@ -1600,7 +1656,7 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String invitePeopleBody(String action) {
-    return 'Walang direktoryo ng user para magdagdag ng tao — ibahagi na lang ang code na ito. Ang sinumang maglagay nito ay $action.';
+    return 'Walang direktoryo ng user para magdagdag ng tao — ibahagi na lang ang code na ito o ang QR nito. Ang sinumang maglagay o mag-scan nito ay $action.';
   }
 
   @override
@@ -2118,4 +2174,39 @@ class AppLocalizationsFil extends AppLocalizations {
 
   @override
   String get updateOpenDownloadPage => 'I-download sa browser';
+
+  @override
+  String get webPushTitle => 'Mga abiso sa device na ito';
+
+  @override
+  String get webPushOffBody =>
+      'Tumanggap ng abiso para sa mga bagong event, paalala at chat message, kahit nakasara ang app.';
+
+  @override
+  String get webPushTurnOn => 'I-on';
+
+  @override
+  String get webPushInstallTitle => 'Tumanggap ng abiso sa iyong iPhone';
+
+  @override
+  String get webPushInstallBody =>
+      'Idagdag muna ang app na ito sa Home Screen: i-tap ang Share, saka ang Add to Home Screen. Buksan ito mula sa bagong icon at doon i-on ang mga abiso.';
+
+  @override
+  String get webPushOnBody =>
+      'Natatanggap ng device na ito ang mga bagong event, paalala at chat message.';
+
+  @override
+  String get webPushOnSummary => 'Naka-on sa device na ito';
+
+  @override
+  String get webPushBlockedBody =>
+      'Naka-block ang mga abiso para sa app na ito. Payagan ito sa settings ng telepono o browser mo, saka buksan muli ang app.';
+
+  @override
+  String get webPushFailed =>
+      'Hindi ma-on ang mga abiso. Tingnan ang internet connection mo at subukan muli.';
+
+  @override
+  String get webPushDismiss => 'Mamaya na';
 }
